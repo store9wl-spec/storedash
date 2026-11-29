@@ -2615,7 +2615,8 @@
                 </div>
             </div>
 
-            <!-- Lista de Promoções & Campanhas -->
+            
+<!-- Lista de Promoções & Campanhas -->
             <div id="listaCampanhasPromocoes" class="space-y-3 pb-12"></div>
         </div>
 
@@ -8776,6 +8777,308 @@ function apagarRegistoFechoCaixa(id) {
             renderizarSugestoesMelhoria();
         }
 
+        // ============================================================
+        // LISTAGEM FORMATADA + FOTOS POR ARTIGO & CAMPANHA
+        // ============================================================
+        function limparCodigoCampanhaFmt(txt) {
+            return String(txt || '').replace(/^\*+|\*+$/g, '').trim();
+        }
+
+        function numSeguroCampanhaFmt(val) {
+            const n = parseInt(String(val || '0').replace(/[^\d-]/g, ''), 10);
+            return Number.isNaN(n) ? 0 : n;
+        }
+
+        function construirUrlFotoSprinter(dimoni, rawCol2) {
+            const code = limparCodigoCampanhaFmt(dimoni);
+            const raw = String(rawCol2 || '').trim();
+            if (/^https?:\/\//i.test(raw)) {
+                return raw.replace(/^"|"$/g, '');
+            }
+            const m = raw.match(/https?:\/\/[^"'\s)]+/i);
+            if (m && m[0]) return m[0];
+            if (/^\d{4,}$/.test(code)) {
+                return `https://resize.sprintercdn.com/f/500x500/sprinter_images/${code}/${code}_00_5.jpg`;
+            }
+            return '';
+        }
+
+        function buscarFotoExistentePorDimoni(dimoni) {
+            const code = limparCodigoCampanhaFmt(dimoni);
+            if (!code) return '';
+            const fontes = [
+                window.globalPaginasTop20,
+                window.globalPaginasInfoSemanal,
+                window.globalPaginasBriefing
+            ];
+            for (let f = 0; f < fontes.length; f++) {
+                const pags = fontes[f];
+                if (!Array.isArray(pags)) continue;
+                for (let p = 0; p < pags.length; p++) {
+                    const hsList = pags[p] && Array.isArray(pags[p].hotspots) ? pags[p].hotspots : [];
+                    for (let h = 0; h < hsList.length; h++) {
+                        const hs = hsList[h];
+                        if (hs && hs.fotoCrop && limparCodigoCampanhaFmt(hs.ref) === code) {
+                            return hs.fotoCrop;
+                        }
+                    }
+                }
+            }
+            return '';
+        }
+
+        function parseListagemInternaCampanha(textoBruto, fotosArtigosMap) {
+            const linhas = String(textoBruto || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const itens = [];
+            const mapaFotos = (fotosArtigosMap && typeof fotosArtigosMap === 'object') ? fotosArtigosMap : {};
+
+            linhas.forEach((linha, idx) => {
+                const cols = linha.includes('\t')
+                    ? linha.split('\t').map(c => c.trim())
+                    : linha.split(/\s{2,}/).map(c => c.trim());
+                const c0 = limparCodigoCampanhaFmt(cols[0]);
+                const c0Low = c0.toLowerCase();
+                if (idx === 0 && (c0Low === 'dimoni' || c0Low.includes('codigo') || c0Low.includes('código'))) return;
+                if (!/^\d{4,}$/.test(c0)) return;
+
+                const area = cols[3] || 'Geral';
+                const serieRaw = cols[4] || '';
+                const serie = (!serieRaw || serieRaw.startsWith('#')) ? area : serieRaw;
+                const fotoArtigo = mapaFotos[c0] || construirUrlFotoSprinter(c0, cols[2]) || buscarFotoExistentePorDimoni(c0) || '';
+
+                itens.push({
+                    dimoni: c0,
+                    codigoBarras: limparCodigoCampanhaFmt(cols[1] || c0),
+                    area: area,
+                    serie: serie,
+                    section: (cols[5] || '').trim(),
+                    brand: (cols[6] || '').trim(),
+                    description: (cols[7] || '').trim(),
+                    category: (cols[8] || '').trim(),
+                    stock: numSeguroCampanhaFmt(cols[9]),
+                    pendente: numSeguroCampanhaFmt(cols[10]),
+                    fotoArtigo: fotoArtigo
+                });
+            });
+            return itens;
+        }
+
+        function abrirUploadFotoArtigoCampanha(campId, dimoni) {
+            window._campArtigoUploadCtx = { campId: campId, dimoni: limparCodigoCampanhaFmt(dimoni) };
+            let inp = document.getElementById('campanhaArtigoFotoInput');
+            if (!inp) {
+                inp = document.createElement('input');
+                inp.type = 'file';
+                inp.id = 'campanhaArtigoFotoInput';
+                inp.accept = 'image/*';
+                inp.className = 'hidden';
+                inp.onchange = handleFotoArtigoCampanhaUpload;
+                document.body.appendChild(inp);
+            }
+            inp.click();
+        }
+
+        function handleFotoArtigoCampanhaUpload(event) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            event.target.value = '';
+            const ctx = window._campArtigoUploadCtx;
+            if (!file || !ctx || !ctx.campId || !ctx.dimoni) return;
+
+            const finalizar = (dataUrl) => {
+                const c = (globalCampanhas || []).find(x => x.id === ctx.campId);
+                if (!c) return;
+                if (!c.fotosArtigos || typeof c.fotosArtigos !== 'object') c.fotosArtigos = {};
+                c.fotosArtigos[ctx.dimoni] = dataUrl;
+                localCampanhasModifiedAt = Date.now();
+                try { localStorage.setItem('storeDashCampanhasV213', JSON.stringify(globalCampanhas)); } catch (e) {}
+                try { if (typeof enviarDadosParaGitHub === 'function') enviarDadosParaGitHub(false); } catch (e) {}
+                renderizarCampanhasPromocoes();
+            };
+
+            if (typeof comprimirImagemParaCampanha === 'function') {
+                comprimirImagemParaCampanha(file, finalizar);
+            } else {
+                const reader = new FileReader();
+                reader.onload = (e) => finalizar(e.target.result);
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function verFotoArtigoCampanha(campId, dimoni, descricao, urlFallback) {
+            const code = limparCodigoCampanhaFmt(dimoni);
+            const c = (globalCampanhas || []).find(x => x.id === campId);
+            const foto = (c && c.fotosArtigos && c.fotosArtigos[code])
+                || urlFallback
+                || construirUrlFotoSprinter(code)
+                || buscarFotoExistentePorDimoni(code);
+
+            if (foto && typeof abrirFotoCampanhaModal === 'function') {
+                abrirFotoCampanhaModal(foto, `DIMONI ${code} — ${descricao || ''}`);
+                return;
+            }
+
+            const modal = document.getElementById('modalArtigo');
+            const refEl = document.getElementById('modalReferencia');
+            const imgEl = document.getElementById('modalImagem');
+            const svgEl = document.getElementById('modalBarcode');
+            if (modal && refEl) {
+                refEl.innerText = code;
+                if (imgEl) {
+                    imgEl.src = foto || '';
+                    imgEl.classList.toggle('hidden', !foto);
+                }
+                modal.classList.remove('hidden');
+                if (svgEl && typeof JsBarcode === 'function') {
+                    try {
+                        JsBarcode(svgEl, code, { format: 'CODE128', width: 2, height: 60, displayValue: true });
+                    } catch (e) {}
+                }
+            }
+        }
+
+        function renderListagemInternaCampanhaHtml(c) {
+            const raw = String(c.listagemBruta || '').trim();
+            if (!raw) return '';
+            const itens = parseListagemInternaCampanha(raw, c.fotosArtigos);
+            if (!itens.length) {
+                return `<div class="mt-3 p-3 rounded-xl bg-black/50 border border-gray-800 text-xs text-gray-300 whitespace-pre-wrap font-mono">${raw.replace(/</g, '&lt;')}</div>`;
+            }
+
+            const totalStk = itens.reduce((s, x) => s + x.stock, 0);
+            const totalPnd = itens.reduce((s, x) => s + x.pendente, 0);
+            const comFotoCount = itens.filter(x => Boolean(x.fotoArtigo)).length;
+
+            const grupos = new Map();
+            itens.forEach(it => {
+                const chave = `${it.area} • ${it.serie}`;
+                if (!grupos.has(chave)) grupos.set(chave, []);
+                grupos.get(chave).push(it);
+            });
+
+            let gruposHtml = '';
+            grupos.forEach((listaGrupo, chaveGrupo) => {
+                const gStk = listaGrupo.reduce((s, x) => s + x.stock, 0);
+                const gPnd = listaGrupo.reduce((s, x) => s + x.pendente, 0);
+                gruposHtml += `
+                <div class="mt-2.5 bg-black/60 border border-gray-800 rounded-xl overflow-hidden">
+                    <div class="px-3 py-2 bg-black/85 border-b border-gray-800 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">${chaveGrupo}</span>
+                        <span class="text-[11px] font-mono text-gray-300">${listaGrupo.length} ref. • Stock: <strong class="text-emerald-400">${gStk}</strong> • Pend: <strong class="text-amber-300">${gPnd}</strong></span>
+                    </div>
+                    <div class="sd-scroll-x">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-gray-800 text-[10px] uppercase text-gray-400 bg-black/40">
+                                    <th class="py-1.5 px-2.5">Foto</th>
+                                    <th class="py-1.5 px-2.5">DIMONI</th>
+                                    <th class="py-1.5 px-2.5">Descrição</th>
+                                    <th class="py-1.5 px-2.5">Marca</th>
+                                    <th class="py-1.5 px-2.5">Cat.</th>
+                                    <th class="py-1.5 px-2.5 text-center">Stock</th>
+                                    <th class="py-1.5 px-2.5 text-center">Pend.</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-800/70">
+                                ${listaGrupo.map(it => {
+                                    const descEsc = (it.description || '').replace(/'/g, "\\'");
+                                    const fotoEsc = (it.fotoArtigo || '').replace(/'/g, "\\'");
+                                    const fotoCelula = it.fotoArtigo
+                                        ? `<button type="button" onclick="event.stopPropagation(); verFotoArtigoCampanha(${c.id}, '${it.dimoni}', '${descEsc}', '${fotoEsc}')" class="w-11 h-11 rounded-lg overflow-hidden border border-amber-400/50 hover:border-white bg-white flex items-center justify-center cursor-pointer relative" title="Ver foto do artigo"><img src="${it.fotoArtigo}" alt="${it.dimoni}" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain"><span class="hidden text-[9px] font-extrabold text-gray-700 px-1 text-center">Sem foto</span></button>`
+                                        : `<button type="button" onclick="event.stopPropagation(); abrirUploadFotoArtigoCampanha(${c.id}, '${it.dimoni}')" class="w-11 h-11 rounded-lg border border-dashed border-gray-700 hover:border-amber-400 bg-szdark text-gray-400 hover:text-amber-300 flex items-center justify-center cursor-pointer transition" title="Adicionar foto a este artigo"><i class="fas fa-camera text-xs"></i></button>`;
+                                    return `
+                                    <tr class="hover:bg-white/[0.04] transition">
+                                        <td class="py-1.5 px-2.5">${fotoCelula}</td>
+                                        <td class="py-1.5 px-2.5 font-mono font-extrabold text-szorange whitespace-nowrap">
+                                            <button type="button" onclick="event.stopPropagation(); abrirModalDimoniCampanha('${it.dimoni}', '${descEsc}')" class="underline hover:text-white cursor-pointer" title="Ver código de barras">
+                                                ${it.dimoni}
+                                            </button>
+                                        </td>
+                                        <td class="py-1.5 px-2.5 text-white font-semibold">${it.description || '—'}</td>
+                                        <td class="py-1.5 px-2.5 text-gray-300 whitespace-nowrap">${it.brand || '—'}</td>
+                                        <td class="py-1.5 px-2.5 text-gray-400 whitespace-nowrap">${it.category || '—'}</td>
+                                        <td class="py-1.5 px-2.5 text-center font-mono font-bold text-emerald-400">${it.stock}</td>
+                                        <td class="py-1.5 px-2.5 text-center font-mono font-bold ${it.pendente > 0 ? 'text-amber-300' : 'text-gray-500'}">${it.pendente}</td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+            });
+
+            return `
+            <div class="mt-3 p-3.5 rounded-xl bg-black/45 border border-rose-500/30">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-800">
+                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span class="font-extrabold uppercase text-rose-300"><i class="fas fa-list-alt mr-1"></i> Listagem Formatada</span>
+                        <span class="bg-white/10 text-white font-mono font-bold px-2 py-0.5 rounded">${itens.length} ref.</span>
+                        <span class="bg-amber-500/15 text-amber-300 font-mono font-bold px-2 py-0.5 rounded"><i class="fas fa-image mr-1"></i>${comFotoCount}/${itens.length} c/ foto</span>
+                        <span class="bg-emerald-500/15 text-emerald-300 font-mono font-bold px-2 py-0.5 rounded">Stock: ${totalStk}</span>
+                        <span class="bg-amber-500/15 text-amber-300 font-mono font-bold px-2 py-0.5 rounded">Pendente: ${totalPnd}</span>
+                    </div>
+                    <button type="button" onclick="event.stopPropagation(); copiarListagemCampanhaPorId(${c.id}, this)" class="bg-szlightgray hover:bg-white text-white hover:text-black text-[11px] font-extrabold px-2.5 py-1 rounded-lg transition">
+                        <i class="fas fa-copy mr-1"></i> <span>Copiar Lista</span>
+                    </button>
+                </div>
+                ${gruposHtml}
+            </div>`;
+        }
+
+        function alternarCaixaListagemCampanha(campId) {
+            const box = document.getElementById(`boxColarListaCamp-${campId}`);
+            if (!box) return;
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                const ta = document.getElementById(`taColarListaCamp-${campId}`);
+                if (ta) ta.focus();
+            }
+        }
+
+        function formatarEGuardarListagemCampanha(campId) {
+            const ta = document.getElementById(`taColarListaCamp-${campId}`);
+            if (!ta) return;
+            const texto = ta.value.trim();
+            const c = (globalCampanhas || []).find(x => x.id === campId);
+            if (!c) return;
+
+            c.listagemBruta = texto;
+            localCampanhasModifiedAt = Date.now();
+            try { localStorage.setItem('storeDashCampanhasV213', JSON.stringify(globalCampanhas)); } catch (e) {}
+            try { if (typeof enviarDadosParaGitHub === 'function') enviarDadosParaGitHub(false); } catch (e) {}
+            renderizarCampanhasPromocoes();
+        }
+
+        function limparListagemDeCampanha(campId) {
+            const c = (globalCampanhas || []).find(x => x.id === campId);
+            if (!c) return;
+            delete c.listagemBruta;
+            localCampanhasModifiedAt = Date.now();
+            try { localStorage.setItem('storeDashCampanhasV213', JSON.stringify(globalCampanhas)); } catch (e) {}
+            try { if (typeof enviarDadosParaGitHub === 'function') enviarDadosParaGitHub(false); } catch (e) {}
+            renderizarCampanhasPromocoes();
+        }
+
+        function copiarListagemCampanhaPorId(campId, btnEl) {
+            const c = (globalCampanhas || []).find(x => x.id === campId);
+            if (!c || !c.listagemBruta) return;
+            const itens = parseListagemInternaCampanha(c.listagemBruta, c.fotosArtigos);
+            if (!itens.length) return;
+            const linhas = [`*${c.nome}* (${itens.length} ref.)`];
+            itens.forEach(it => {
+                linhas.push(`• \`${it.dimoni}\` — ${it.description} | Stock: ${it.stock}${it.pendente > 0 ? ` (Pend: ${it.pendente})` : ''}`);
+            });
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(linhas.join('\n')).then(() => {
+                    const span = btnEl ? btnEl.querySelector('span') : null;
+                    if (span) {
+                        const prev = span.innerText;
+                        span.innerText = 'Copiado!';
+                        setTimeout(() => { span.innerText = prev; }, 1400);
+                    }
+                }).catch(() => {});
+            }
+        }
+
         function renderizarCampanhasPromocoes() {
             const hoje = new Date();
             hoje.setHours(0, 0, 0, 0);
@@ -8813,8 +9116,8 @@ function apagarRegistoFechoCaixa(id) {
                 const podeApagar = isAdmin || (perfilAtual && c.criadoPor === perfilAtual.nome);
                 const dataPlanear = c.dataInicio ? adicionarDiasISO(c.dataInicio, -2) : '';
                 const dataRetirar = c.dataFim ? adicionarDiasISO(c.dataFim, -1) : '';
+                const temListagem = Boolean(String(c.listagemBruta || '').trim());
 
-                // Calcular estado temporal
                 let estadoTag = '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Agendada / Ativa</span>';
                 if (c.concluida) {
                     estadoTag = '<span class="bg-gray-700 text-gray-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Concluída</span>';
@@ -8840,48 +9143,73 @@ function apagarRegistoFechoCaixa(id) {
                 }
 
                 return `
-                <div class="p-4 sm:p-5 rounded-xl border ${c.concluida ? 'bg-black/40 border-gray-800 opacity-60' : 'bg-szgray border-gray-700'} shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition">
-                    <div class="flex items-start gap-4 flex-1 cursor-pointer" onclick="alternarConclusaoCampanha(${c.id})">
-                        <div class="w-7 h-7 mt-0.5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 ${c.concluida ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-rose-400 hover:bg-rose-500/20'}">
-                            ${c.concluida ? '<i class="fas fa-check font-bold"></i>' : ''}
+                <div class="p-4 sm:p-5 rounded-xl border ${c.concluida ? 'bg-black/40 border-gray-800 opacity-60' : 'bg-szgray border-gray-700'} shadow-md flex flex-col gap-3 transition">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div class="flex items-start gap-4 flex-1 cursor-pointer" onclick="alternarConclusaoCampanha(${c.id})">
+                            <div class="w-7 h-7 mt-0.5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 ${c.concluida ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-rose-400 hover:bg-rose-500/20'}">
+                                ${c.concluida ? '<i class="fas fa-check font-bold"></i>' : ''}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    ${estadoTag}
+                                    <span class="text-xs text-gray-400">Por <strong class="text-white">${c.criadoPor}</strong></span>
+                                </div>
+                                <h4 class="text-lg font-extrabold ${c.concluida ? 'line-through text-gray-400' : 'text-white'}">${c.nome}</h4>
+                                ${c.notas ? `<p class="text-xs text-gray-300 mt-1.5">${c.notas}</p>` : ''}
+                                ${renderLinksCampanhaHtml(c.links)}
+                                ${renderFotosCampanhaHtml(c.id, c.fotos)}
+
+                                <div class="flex flex-wrap gap-2 mt-2.5 text-xs">
+                                    ${c.dataInicio ? `
+                                        <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold">
+                                            <i class="fas fa-play mr-1"></i> Início: <strong>${formatarDataPT(c.dataInicio)}</strong>
+                                            <span class="text-[10px] text-emerald-200/80 ml-1">(Aviso planear: ${formatarDataPT(dataPlanear)})</span>
+                                        </span>` : ''}
+                                    ${c.dataFim ? `
+                                        <span class="bg-amber-500/15 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-lg font-semibold">
+                                            <i class="fas fa-stop mr-1"></i> Fim: <strong>${formatarDataPT(c.dataFim)}</strong>
+                                            <span class="text-[10px] text-amber-200/80 ml-1">(Aviso retirar: ${formatarDataPT(dataRetirar)})</span>
+                                        </span>` : ''}
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex-1">
-                            <div class="flex flex-wrap items-center gap-2 mb-1">
-                                ${estadoTag}
-                                <span class="text-xs text-gray-400">Por <strong class="text-white">${c.criadoPor}</strong></span>
-                            </div>
-                            <h4 class="text-lg font-extrabold ${c.concluida ? 'line-through text-gray-400' : 'text-white'}">${c.nome}</h4>
-                            ${c.notas ? `<p class="text-xs text-gray-300 mt-1.5">${c.notas}</p>` : ''}
-                            ${renderLinksCampanhaHtml(c.links)}
-                            ${renderFotosCampanhaHtml(c.id, c.fotos)}
-
-
-                            <div class="flex flex-wrap gap-2 mt-2.5 text-xs">
-                                ${c.dataInicio ? `
-                                    <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold">
-                                        <i class="fas fa-play mr-1"></i> Início: <strong>${formatarDataPT(c.dataInicio)}</strong>
-                                        <span class="text-[10px] text-emerald-200/80 ml-1">(Aviso planear: ${formatarDataPT(dataPlanear)})</span>
-                                    </span>` : ''}
-                                ${c.dataFim ? `
-                                    <span class="bg-amber-500/15 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-lg font-semibold">
-                                        <i class="fas fa-stop mr-1"></i> Fim: <strong>${formatarDataPT(c.dataFim)}</strong>
-                                        <span class="text-[10px] text-amber-200/80 ml-1">(Aviso retirar: ${formatarDataPT(dataRetirar)})</span>
-                                    </span>` : ''}
-                            </div>
+                        <div class="flex flex-wrap items-center gap-1 self-end sm:self-center">
+                            <button type="button" onclick="event.stopPropagation(); alternarCaixaListagemCampanha(${c.id})" class="bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/40 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="Colar ou editar listagem dentro desta campanha">
+                                <i class="fas fa-magic mr-1"></i> ${temListagem ? 'Editar Lista' : '+ Listagem'}
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); editarLinksCampanha(${c.id})" class="bg-sky-500/15 hover:bg-sky-400 text-sky-300 hover:text-black border border-sky-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="Inserir ou editar até 3 links de ficheiros da campanha">
+                                <i class="fas fa-link mr-1"></i> Links
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); abrirUploadFotoCampanhaExistente(${c.id})" class="bg-amber-500/15 hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="Adicionar foto ou print visível para toda a equipa">
+                                <i class="fas fa-camera mr-1"></i> Foto
+                            </button>
+                            ${podeApagar ? `<button onclick="event.stopPropagation(); apagarCampanhaPromocao(${c.id})" class="text-gray-500 hover:text-red-400 p-2 transition" title="Eliminar campanha"><i class="fas fa-trash-alt"></i></button>` : ''}
                         </div>
                     </div>
-                    <div class="flex items-center gap-1 self-end sm:self-center">
-                                <button type="button" onclick="editarLinksCampanha(${c.id})" class="bg-sky-500/15 hover:bg-sky-400 text-sky-300 hover:text-black border border-sky-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="Inserir ou editar até 3 links de ficheiros da campanha">
-                                    <i class="fas fa-link mr-1"></i> Links
-                                </button>
-                                <button type="button" onclick="abrirUploadFotoCampanhaExistente(${c.id})" class="bg-amber-500/15 hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="Adicionar foto ou print visível para toda a equipa">
-                                    <i class="fas fa-camera mr-1"></i> Foto
-                                </button>
-                                ${podeApagar ? `<button onclick="apagarCampanhaPromocao(${c.id})" class="text-gray-500 hover:text-red-400 p-2 transition" title="Eliminar campanha"><i class="fas fa-trash-alt"></i></button>` : ''}
+
+                    <!-- Caixa de Colagem / Edição da Listagem Dentro da Campanha -->
+                    <div id="boxColarListaCamp-${c.id}" class="${temListagem ? 'hidden' : 'hidden'} bg-black/70 border border-rose-500/40 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-extrabold uppercase text-rose-300"><i class="fas fa-paste mr-1"></i> Colar / Formatar Listagem nesta Campanha</span>
+                            <div class="flex items-center gap-2">
+                                ${temListagem ? `<button type="button" onclick="limparListagemDeCampanha(${c.id})" class="text-[11px] text-red-400 hover:text-red-300 font-bold">Apagar lista</button>` : ''}
+                                <button type="button" onclick="alternarCaixaListagemCampanha(${c.id})" class="text-xs text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
                             </div>
+                        </div>
+                        <textarea id="taColarListaCamp-${c.id}" rows="5" placeholder="Cola aqui as linhas copiadas do Excel / Google Sheets..." class="w-full bg-szdark text-white border border-gray-700 focus:border-rose-400 rounded-xl p-3 text-xs font-mono focus:outline-none">${(c.listagemBruta || '').replace(/</g, '&lt;')}</textarea>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="formatarEGuardarListagemCampanha(${c.id})" class="bg-gradient-to-r from-rose-600 to-szorange hover:from-white hover:to-white text-white hover:text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow">
+                                <i class="fas fa-wand-magic-sparkles mr-1"></i> Formatar &amp; Guardar na Campanha
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Listagem Formatada Guardada Dentro da Campanha -->
+                    ${renderListagemInternaCampanhaHtml(c)}
                 </div>`;
             }).join('');
         }
+
 
         // ============================
         // SUGESTÕES DE MELHORIA DA EQUIPA
@@ -16837,5 +17165,6 @@ function apagarRegistoFechoCaixa(id) {
   else boot();
 })();
 </script>
+
 </body>
 </html>
