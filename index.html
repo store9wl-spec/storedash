@@ -2559,6 +2559,10 @@
                     <button onclick="filtrarCampanhas('TODAS')" id="filtroCampanha-TODAS" class="bg-rose-600 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Todas</button>
                     <button onclick="filtrarCampanhas('ATIVAS')" id="filtroCampanha-ATIVAS" class="bg-szgray text-gray-300 hover:text-white font-bold px-4 py-2 rounded-lg text-sm transition">Ativas / Próximas</button>
                     <button onclick="filtrarCampanhas('TERMINADAS')" id="filtroCampanha-TERMINADAS" class="bg-szgray text-gray-300 hover:text-white font-bold px-4 py-2 rounded-lg text-sm transition">Terminadas</button>
+                    <input type="text" id="pesquisaCampanhasInput" oninput="renderizarCampanhasPromocoes()" placeholder="Filtrar campanha, DIMONI, marca..." class="bg-black text-white border border-gray-700 focus:border-rose-400 rounded-lg px-3 py-2 text-xs sm:text-sm focus:outline-none">
+                    <button type="button" onclick="alternarMinimizarTodasCampanhas()" id="btnMinimizarTodasCampanhas" class="bg-szgray hover:bg-szlightgray text-gray-200 border border-gray-700 font-bold px-3.5 py-2 rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5" title="Minimizar ou expandir todas as campanhas">
+                        <i class="fas fa-compress-alt text-rose-400"></i> <span>Minimizar Todas</span>
+                    </button>
                 </div>
             </div>
 
@@ -8780,6 +8784,9 @@ function apagarRegistoFechoCaixa(id) {
         // ============================================================
         // LISTAGEM FORMATADA + FOTOS POR ARTIGO & CAMPANHA
         // ============================================================
+        let campanhasMinimizadasIds = new Set();
+        let filtroAreaPorCampanha = {}; // { [campId]: 'TODAS' | 'KID' | 'JUNIOR' | 'HOMEM' | 'MULHER' | 'BEBE' }
+
         function limparCodigoCampanhaFmt(txt) {
             return String(txt || '').replace(/^\*+|\*+$/g, '').trim();
         }
@@ -8827,6 +8834,37 @@ function apagarRegistoFechoCaixa(id) {
             return '';
         }
 
+        function detetarGrupoAreaArtigo(it) {
+            const norm = s => String(s || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+
+            const serie = norm(it.serie);
+            const area = norm(it.area);
+            const desc = norm(it.description);
+            const sec = norm(it.section);
+            const txt = `${serie} ${area} ${sec} ${desc}`;
+
+            // Bebé (inclui BB / BEBE / INFANTIL BEBE)
+            if (/\bbebe\b|\bbb\b/.test(txt)) return 'BEBE';
+
+            // Kid (inclui KID / KIDS / INFANTIL / NINOS / NIÑO)
+            if (/\bkids?\b|\binfantil\b|\bninos?\b|\bnino\b/.test(txt)) return 'KID';
+
+            // Junior (inclui JR / JRA / JUNIOR / JUNIORA / JUVENIL)
+            if (/\bjr\.?\b|\bjra\b|\bjunior[a]?\b|\bjuvenil\b/.test(txt)) return 'JUNIOR';
+
+            // Mulher (inclui SRA / SENORA / MUJER / MULHER / FEM / F)
+            if (/\bmulher\b|\bmujer\b|\bsra\b|\bsenora\b|\bfemenin[oa]\b/.test(txt)) return 'MULHER';
+
+            // Homem (inclui CABALLERO / HOMBRE / HOMEM / MASC / H)
+            if (/\bhomem\b|\bhombre\b|\bcaballero\b|\bmasculin[oa]\b/.test(txt)) return 'HOMEM';
+
+            return 'OUTROS';
+        }
+
         function parseListagemInternaCampanha(textoBruto, fotosArtigosMap) {
             const linhas = String(textoBruto || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             const itens = [];
@@ -8846,7 +8884,7 @@ function apagarRegistoFechoCaixa(id) {
                 const serie = (!serieRaw || serieRaw.startsWith('#')) ? area : serieRaw;
                 const fotoArtigo = mapaFotos[c0] || construirUrlFotoSprinter(c0, cols[2]) || buscarFotoExistentePorDimoni(c0) || '';
 
-                itens.push({
+                const item = {
                     dimoni: c0,
                     codigoBarras: limparCodigoCampanhaFmt(cols[1] || c0),
                     area: area,
@@ -8858,9 +8896,16 @@ function apagarRegistoFechoCaixa(id) {
                     stock: numSeguroCampanhaFmt(cols[9]),
                     pendente: numSeguroCampanhaFmt(cols[10]),
                     fotoArtigo: fotoArtigo
-                });
+                };
+                item.grupoArea = detetarGrupoAreaArtigo(item);
+                itens.push(item);
             });
             return itens;
+        }
+
+        function selecionarFiltroAreaCampanha(campId, areaKey) {
+            filtroAreaPorCampanha[String(campId)] = areaKey || 'TODAS';
+            renderizarCampanhasPromocoes();
         }
 
         function abrirUploadFotoArtigoCampanha(campId, dimoni) {
@@ -8939,10 +8984,35 @@ function apagarRegistoFechoCaixa(id) {
         function renderListagemInternaCampanhaHtml(c) {
             const raw = String(c.listagemBruta || '').trim();
             if (!raw) return '';
-            const itens = parseListagemInternaCampanha(raw, c.fotosArtigos);
-            if (!itens.length) {
+            const todosItens = parseListagemInternaCampanha(raw, c.fotosArtigos);
+            if (!todosItens.length) {
                 return `<div class="mt-3 p-3 rounded-xl bg-black/50 border border-gray-800 text-xs text-gray-300 whitespace-pre-wrap font-mono">${raw.replace(/</g, '&lt;')}</div>`;
             }
+
+            const areaAtiva = filtroAreaPorCampanha[String(c.id)] || 'TODAS';
+            const itens = (areaAtiva === 'TODAS')
+                ? todosItens
+                : todosItens.filter(it => it.grupoArea === areaAtiva);
+
+            const areasOpcoes = [
+                { key: 'TODAS', label: 'Todas' },
+                { key: 'KID', label: 'Kid' },
+                { key: 'JUNIOR', label: 'Junior' },
+                { key: 'HOMEM', label: 'Homem' },
+                { key: 'MULHER', label: 'Mulher' },
+                { key: 'BEBE', label: 'Bebé' }
+            ];
+
+            const botoesAreaHtml = areasOpcoes.map(op => {
+                const qtd = (op.key === 'TODAS')
+                    ? todosItens.length
+                    : todosItens.filter(x => x.grupoArea === op.key).length;
+                const ativo = (areaAtiva === op.key);
+                const cls = ativo
+                    ? 'bg-rose-500 text-white border-rose-400 shadow'
+                    : 'bg-szdark hover:bg-szlightgray text-gray-300 hover:text-white border-gray-700';
+                return `<button type="button" onclick="event.stopPropagation(); selecionarFiltroAreaCampanha(${c.id}, '${op.key}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition cursor-pointer ${cls}">${op.label} <span class="font-mono opacity-85">(${qtd})</span></button>`;
+            }).join('');
 
             const totalStk = itens.reduce((s, x) => s + x.stock, 0);
             const totalPnd = itens.reduce((s, x) => s + x.pendente, 0);
@@ -8956,58 +9026,62 @@ function apagarRegistoFechoCaixa(id) {
             });
 
             let gruposHtml = '';
-            grupos.forEach((listaGrupo, chaveGrupo) => {
-                const gStk = listaGrupo.reduce((s, x) => s + x.stock, 0);
-                const gPnd = listaGrupo.reduce((s, x) => s + x.pendente, 0);
-                gruposHtml += `
-                <div class="mt-2.5 bg-black/60 border border-gray-800 rounded-xl overflow-hidden">
-                    <div class="px-3 py-2 bg-black/85 border-b border-gray-800 flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">${chaveGrupo}</span>
-                        <span class="text-[11px] font-mono text-gray-300">${listaGrupo.length} ref. • Stock: <strong class="text-emerald-400">${gStk}</strong> • Pend: <strong class="text-amber-300">${gPnd}</strong></span>
-                    </div>
-                    <div class="sd-scroll-x">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="border-b border-gray-800 text-[10px] uppercase text-gray-400 bg-black/40">
-                                    <th class="py-1.5 px-2.5">Foto</th>
-                                    <th class="py-1.5 px-2.5">DIMONI</th>
-                                    <th class="py-1.5 px-2.5">Descrição</th>
-                                    <th class="py-1.5 px-2.5">Marca</th>
-                                    <th class="py-1.5 px-2.5">Cat.</th>
-                                    <th class="py-1.5 px-2.5 text-center">Stock</th>
-                                    <th class="py-1.5 px-2.5 text-center">Pend.</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-800/70">
-                                ${listaGrupo.map(it => {
-                                    const descEsc = (it.description || '').replace(/'/g, "\\'");
-                                    const fotoEsc = (it.fotoArtigo || '').replace(/'/g, "\\'");
-                                    const fotoCelula = it.fotoArtigo
-                                        ? `<button type="button" onclick="event.stopPropagation(); verFotoArtigoCampanha(${c.id}, '${it.dimoni}', '${descEsc}', '${fotoEsc}')" class="w-11 h-11 rounded-lg overflow-hidden border border-amber-400/50 hover:border-white bg-white flex items-center justify-center cursor-pointer relative" title="Ver foto do artigo"><img src="${it.fotoArtigo}" alt="${it.dimoni}" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain"><span class="hidden text-[9px] font-extrabold text-gray-700 px-1 text-center">Sem foto</span></button>`
-                                        : `<button type="button" onclick="event.stopPropagation(); abrirUploadFotoArtigoCampanha(${c.id}, '${it.dimoni}')" class="w-11 h-11 rounded-lg border border-dashed border-gray-700 hover:border-amber-400 bg-szdark text-gray-400 hover:text-amber-300 flex items-center justify-center cursor-pointer transition" title="Adicionar foto a este artigo"><i class="fas fa-camera text-xs"></i></button>`;
-                                    return `
-                                    <tr class="hover:bg-white/[0.04] transition">
-                                        <td class="py-1.5 px-2.5">${fotoCelula}</td>
-                                        <td class="py-1.5 px-2.5 font-mono font-extrabold text-szorange whitespace-nowrap">
-                                            <button type="button" onclick="event.stopPropagation(); abrirModalDimoniCampanha('${it.dimoni}', '${descEsc}')" class="underline hover:text-white cursor-pointer" title="Ver código de barras">
-                                                ${it.dimoni}
-                                            </button>
-                                        </td>
-                                        <td class="py-1.5 px-2.5 text-white font-semibold">${it.description || '—'}</td>
-                                        <td class="py-1.5 px-2.5 text-gray-300 whitespace-nowrap">${it.brand || '—'}</td>
-                                        <td class="py-1.5 px-2.5 text-gray-400 whitespace-nowrap">${it.category || '—'}</td>
-                                        <td class="py-1.5 px-2.5 text-center font-mono font-bold text-emerald-400">${it.stock}</td>
-                                        <td class="py-1.5 px-2.5 text-center font-mono font-bold ${it.pendente > 0 ? 'text-amber-300' : 'text-gray-500'}">${it.pendente}</td>
-                                    </tr>`;
-                                }).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>`;
-            });
+            if (!itens.length) {
+                gruposHtml = `<div class="mt-2.5 text-center py-5 text-xs text-gray-400 bg-black/60 rounded-xl border border-gray-800">Sem artigos nesta área para esta campanha.</div>`;
+            } else {
+                grupos.forEach((listaGrupo, chaveGrupo) => {
+                    const gStk = listaGrupo.reduce((s, x) => s + x.stock, 0);
+                    const gPnd = listaGrupo.reduce((s, x) => s + x.pendente, 0);
+                    gruposHtml += `
+                    <div class="mt-2.5 bg-black/60 border border-gray-800 rounded-xl overflow-hidden">
+                        <div class="px-3 py-2 bg-black/85 border-b border-gray-800 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">${chaveGrupo}</span>
+                            <span class="text-[11px] font-mono text-gray-300">${listaGrupo.length} ref. • Stock: <strong class="text-emerald-400">${gStk}</strong> • Pend: <strong class="text-amber-300">${gPnd}</strong></span>
+                        </div>
+                        <div class="sd-scroll-x">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-gray-800 text-[10px] uppercase text-gray-400 bg-black/40">
+                                        <th class="py-1.5 px-2.5">Foto</th>
+                                        <th class="py-1.5 px-2.5">DIMONI</th>
+                                        <th class="py-1.5 px-2.5">Descrição</th>
+                                        <th class="py-1.5 px-2.5">Marca</th>
+                                        <th class="py-1.5 px-2.5">Cat.</th>
+                                        <th class="py-1.5 px-2.5 text-center">Stock</th>
+                                        <th class="py-1.5 px-2.5 text-center">Pend.</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-800/70">
+                                    ${listaGrupo.map(it => {
+                                        const descEsc = (it.description || '').replace(/'/g, "\\'");
+                                        const fotoEsc = (it.fotoArtigo || '').replace(/'/g, "\\'");
+                                        const fotoCelula = it.fotoArtigo
+                                            ? `<button type="button" onclick="event.stopPropagation(); verFotoArtigoCampanha(${c.id}, '${it.dimoni}', '${descEsc}', '${fotoEsc}')" class="w-11 h-11 rounded-lg overflow-hidden border border-amber-400/50 hover:border-white bg-white flex items-center justify-center cursor-pointer relative" title="Ver foto do artigo"><img src="${it.fotoArtigo}" alt="${it.dimoni}" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-contain"><span class="hidden text-[9px] font-extrabold text-gray-700 px-1 text-center">Sem foto</span></button>`
+                                            : `<button type="button" onclick="event.stopPropagation(); abrirUploadFotoArtigoCampanha(${c.id}, '${it.dimoni}')" class="w-11 h-11 rounded-lg border border-dashed border-gray-700 hover:border-amber-400 bg-szdark text-gray-400 hover:text-amber-300 flex items-center justify-center cursor-pointer transition" title="Adicionar foto a este artigo"><i class="fas fa-camera text-xs"></i></button>`;
+                                        return `
+                                        <tr class="hover:bg-white/[0.04] transition">
+                                            <td class="py-1.5 px-2.5">${fotoCelula}</td>
+                                            <td class="py-1.5 px-2.5 font-mono font-extrabold text-szorange whitespace-nowrap">
+                                                <button type="button" onclick="event.stopPropagation(); abrirModalDimoniCampanha('${it.dimoni}', '${descEsc}')" class="underline hover:text-white cursor-pointer" title="Ver código de barras">
+                                                    ${it.dimoni}
+                                                </button>
+                                            </td>
+                                            <td class="py-1.5 px-2.5 text-white font-semibold">${it.description || '—'}</td>
+                                            <td class="py-1.5 px-2.5 text-gray-300 whitespace-nowrap">${it.brand || '—'}</td>
+                                            <td class="py-1.5 px-2.5 text-gray-400 whitespace-nowrap">${it.category || '—'}</td>
+                                            <td class="py-1.5 px-2.5 text-center font-mono font-bold text-emerald-400">${it.stock}</td>
+                                            <td class="py-1.5 px-2.5 text-center font-mono font-bold ${it.pendente > 0 ? 'text-amber-300' : 'text-gray-500'}">${it.pendente}</td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>`;
+                });
+            }
 
             return `
-            <div class="mt-3 p-3.5 rounded-xl bg-black/45 border border-rose-500/30">
+            <div class="mt-3 p-3.5 rounded-xl bg-black/45 border border-rose-500/30 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-800">
                     <div class="flex flex-wrap items-center gap-2 text-[11px]">
                         <span class="font-extrabold uppercase text-rose-300"><i class="fas fa-list-alt mr-1"></i> Listagem Formatada</span>
@@ -9019,6 +9093,9 @@ function apagarRegistoFechoCaixa(id) {
                     <button type="button" onclick="event.stopPropagation(); copiarListagemCampanhaPorId(${c.id}, this)" class="bg-szlightgray hover:bg-white text-white hover:text-black text-[11px] font-extrabold px-2.5 py-1 rounded-lg transition">
                         <i class="fas fa-copy mr-1"></i> <span>Copiar Lista</span>
                     </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    ${botoesAreaHtml}
                 </div>
                 ${gruposHtml}
             </div>`;
@@ -9061,9 +9138,11 @@ function apagarRegistoFechoCaixa(id) {
         function copiarListagemCampanhaPorId(campId, btnEl) {
             const c = (globalCampanhas || []).find(x => x.id === campId);
             if (!c || !c.listagemBruta) return;
-            const itens = parseListagemInternaCampanha(c.listagemBruta, c.fotosArtigos);
+            const areaAtiva = filtroAreaPorCampanha[String(c.id)] || 'TODAS';
+            const baseItens = parseListagemInternaCampanha(c.listagemBruta, c.fotosArtigos);
+            const itens = (areaAtiva === 'TODAS') ? baseItens : baseItens.filter(it => it.grupoArea === areaAtiva);
             if (!itens.length) return;
-            const linhas = [`*${c.nome}* (${itens.length} ref.)`];
+            const linhas = [`*${c.nome}*${areaAtiva !== 'TODAS' ? ` [${areaAtiva}]` : ''} (${itens.length} ref.)`];
             itens.forEach(it => {
                 linhas.push(`• \`${it.dimoni}\` — ${it.description} | Stock: ${it.stock}${it.pendente > 0 ? ` (Pend: ${it.pendente})` : ''}`);
             });
@@ -9077,6 +9156,28 @@ function apagarRegistoFechoCaixa(id) {
                     }
                 }).catch(() => {});
             }
+        }
+
+        function alternarMinimizarCampanha(campId) {
+            const idStr = String(campId);
+            if (campanhasMinimizadasIds.has(idStr)) {
+                campanhasMinimizadasIds.delete(idStr);
+            } else {
+                campanhasMinimizadasIds.add(idStr);
+            }
+            renderizarCampanhasPromocoes();
+        }
+
+        function alternarMinimizarTodasCampanhas() {
+            const listaVisivel = (Array.isArray(globalCampanhas) ? globalCampanhas : []);
+            if (!listaVisivel.length) return;
+            const todasEstaoMin = listaVisivel.every(c => campanhasMinimizadasIds.has(String(c.id)));
+            if (todasEstaoMin) {
+                campanhasMinimizadasIds.clear();
+            } else {
+                listaVisivel.forEach(c => campanhasMinimizadasIds.add(String(c.id)));
+            }
+            renderizarCampanhasPromocoes();
         }
 
         function renderizarCampanhasPromocoes() {
@@ -9094,9 +9195,33 @@ function apagarRegistoFechoCaixa(id) {
                 }
             }
 
-            let lista = globalCampanhas;
+            let lista = Array.isArray(globalCampanhas) ? [...globalCampanhas] : [];
             if (filtroAtualCampanhas === 'ATIVAS') lista = lista.filter(c => !c.concluida);
             if (filtroAtualCampanhas === 'TERMINADAS') lista = lista.filter(c => c.concluida);
+
+            const termoFiltro = (document.getElementById('pesquisaCampanhasInput')?.value || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+
+            if (termoFiltro) {
+                lista = lista.filter(c => {
+                    const hay = `${c.nome || ''} ${c.notas || ''} ${c.criadoPor || ''} ${c.listagemBruta || ''}`
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '');
+                    return hay.includes(termoFiltro);
+                });
+            }
+
+            const btnMinAll = document.getElementById('btnMinimizarTodasCampanhas');
+            if (btnMinAll && Array.isArray(globalCampanhas) && globalCampanhas.length > 0) {
+                const todasMin = globalCampanhas.every(c => campanhasMinimizadasIds.has(String(c.id)));
+                btnMinAll.innerHTML = todasMin
+                    ? '<i class="fas fa-expand-alt text-emerald-400"></i> <span>Expandir Todas</span>'
+                    : '<i class="fas fa-compress-alt text-rose-400"></i> <span>Minimizar Todas</span>';
+            }
 
             const container = document.getElementById('listaCampanhasPromocoes');
             if (!container) return;
@@ -9117,6 +9242,7 @@ function apagarRegistoFechoCaixa(id) {
                 const dataPlanear = c.dataInicio ? adicionarDiasISO(c.dataInicio, -2) : '';
                 const dataRetirar = c.dataFim ? adicionarDiasISO(c.dataFim, -1) : '';
                 const temListagem = Boolean(String(c.listagemBruta || '').trim());
+                const isMinimizada = campanhasMinimizadasIds.has(String(c.id));
 
                 let estadoTag = '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Agendada / Ativa</span>';
                 if (c.concluida) {
@@ -9145,35 +9271,44 @@ function apagarRegistoFechoCaixa(id) {
                 return `
                 <div class="p-4 sm:p-5 rounded-xl border ${c.concluida ? 'bg-black/40 border-gray-800 opacity-60' : 'bg-szgray border-gray-700'} shadow-md flex flex-col gap-3 transition">
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        <div class="flex items-start gap-4 flex-1 cursor-pointer" onclick="alternarConclusaoCampanha(${c.id})">
-                            <div class="w-7 h-7 mt-0.5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 ${c.concluida ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-rose-400 hover:bg-rose-500/20'}">
+                        <div class="flex items-start gap-3.5 flex-1 min-w-0">
+                            <button type="button" onclick="event.stopPropagation(); alternarConclusaoCampanha(${c.id})" class="w-7 h-7 mt-0.5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 cursor-pointer ${c.concluida ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-rose-400 hover:bg-rose-500/20'}" title="Marcar / desmarcar concluída">
                                 ${c.concluida ? '<i class="fas fa-check font-bold"></i>' : ''}
-                            </div>
-                            <div class="flex-1 min-w-0">
+                            </button>
+                            <div class="flex-1 min-w-0 cursor-pointer" onclick="alternarMinimizarCampanha(${c.id})" title="Clica para minimizar ou expandir esta campanha">
                                 <div class="flex flex-wrap items-center gap-2 mb-1">
                                     ${estadoTag}
                                     <span class="text-xs text-gray-400">Por <strong class="text-white">${c.criadoPor}</strong></span>
+                                    ${c.dataInicio || c.dataFim ? `<span class="text-[11px] font-mono text-gray-400">${c.dataInicio ? formatarDataPT(c.dataInicio) : ''}${c.dataInicio && c.dataFim ? ' → ' : ''}${c.dataFim ? formatarDataPT(c.dataFim) : ''}</span>` : ''}
                                 </div>
-                                <h4 class="text-lg font-extrabold ${c.concluida ? 'line-through text-gray-400' : 'text-white'}">${c.nome}</h4>
-                                ${c.notas ? `<p class="text-xs text-gray-300 mt-1.5">${c.notas}</p>` : ''}
-                                ${renderLinksCampanhaHtml(c.links)}
-                                ${renderFotosCampanhaHtml(c.id, c.fotos)}
+                                <h4 class="text-lg font-extrabold ${c.concluida ? 'line-through text-gray-400' : 'text-white'} flex items-center gap-2">
+                                    <span class="truncate">${c.nome}</span>
+                                    <i class="fas ${isMinimizada ? 'fa-chevron-down text-emerald-400' : 'fa-chevron-up text-gray-400'} text-xs flex-shrink-0"></i>
+                                </h4>
+                                ${!isMinimizada ? `
+                                    ${c.notas ? `<p class="text-xs text-gray-300 mt-1.5">${c.notas}</p>` : ''}
+                                    ${renderLinksCampanhaHtml(c.links)}
+                                    ${renderFotosCampanhaHtml(c.id, c.fotos)}
 
-                                <div class="flex flex-wrap gap-2 mt-2.5 text-xs">
-                                    ${c.dataInicio ? `
-                                        <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold">
-                                            <i class="fas fa-play mr-1"></i> Início: <strong>${formatarDataPT(c.dataInicio)}</strong>
-                                            <span class="text-[10px] text-emerald-200/80 ml-1">(Aviso planear: ${formatarDataPT(dataPlanear)})</span>
-                                        </span>` : ''}
-                                    ${c.dataFim ? `
-                                        <span class="bg-amber-500/15 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-lg font-semibold">
-                                            <i class="fas fa-stop mr-1"></i> Fim: <strong>${formatarDataPT(c.dataFim)}</strong>
-                                            <span class="text-[10px] text-amber-200/80 ml-1">(Aviso retirar: ${formatarDataPT(dataRetirar)})</span>
-                                        </span>` : ''}
-                                </div>
+                                    <div class="flex flex-wrap gap-2 mt-2.5 text-xs">
+                                        ${c.dataInicio ? `
+                                            <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold">
+                                                <i class="fas fa-play mr-1"></i> Início: <strong>${formatarDataPT(c.dataInicio)}</strong>
+                                                <span class="text-[10px] text-emerald-200/80 ml-1">(Aviso planear: ${formatarDataPT(dataPlanear)})</span>
+                                            </span>` : ''}
+                                        ${c.dataFim ? `
+                                            <span class="bg-amber-500/15 border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-lg font-semibold">
+                                                <i class="fas fa-stop mr-1"></i> Fim: <strong>${formatarDataPT(c.dataFim)}</strong>
+                                                <span class="text-[10px] text-amber-200/80 ml-1">(Aviso retirar: ${formatarDataPT(dataRetirar)})</span>
+                                            </span>` : ''}
+                                    </div>
+                                ` : ''}
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-1 self-end sm:self-center">
+                            <button type="button" onclick="event.stopPropagation(); alternarMinimizarCampanha(${c.id})" class="bg-black/60 hover:bg-emerald-400 text-gray-200 hover:text-black border border-gray-700 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="${isMinimizada ? 'Expandir campanha' : 'Minimizar campanha'}">
+                                <i class="fas ${isMinimizada ? 'fa-expand-alt' : 'fa-minus'}"></i>
+                            </button>
                             <button type="button" onclick="event.stopPropagation(); alternarCaixaListagemCampanha(${c.id})" class="bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white border border-rose-500/40 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition" title="Colar ou editar listagem dentro desta campanha">
                                 <i class="fas fa-magic mr-1"></i> ${temListagem ? 'Editar Lista' : '+ Listagem'}
                             </button>
@@ -9187,25 +9322,27 @@ function apagarRegistoFechoCaixa(id) {
                         </div>
                     </div>
 
-                    <!-- Caixa de Colagem / Edição da Listagem Dentro da Campanha -->
-                    <div id="boxColarListaCamp-${c.id}" class="${temListagem ? 'hidden' : 'hidden'} bg-black/70 border border-rose-500/40 rounded-xl p-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold uppercase text-rose-300"><i class="fas fa-paste mr-1"></i> Colar / Formatar Listagem nesta Campanha</span>
-                            <div class="flex items-center gap-2">
-                                ${temListagem ? `<button type="button" onclick="limparListagemDeCampanha(${c.id})" class="text-[11px] text-red-400 hover:text-red-300 font-bold">Apagar lista</button>` : ''}
-                                <button type="button" onclick="alternarCaixaListagemCampanha(${c.id})" class="text-xs text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+                    ${!isMinimizada ? `
+                        <!-- Caixa de Colagem / Edição da Listagem Dentro da Campanha -->
+                        <div id="boxColarListaCamp-${c.id}" class="hidden bg-black/70 border border-rose-500/40 rounded-xl p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-extrabold uppercase text-rose-300"><i class="fas fa-paste mr-1"></i> Colar / Formatar Listagem nesta Campanha</span>
+                                <div class="flex items-center gap-2">
+                                    ${temListagem ? `<button type="button" onclick="limparListagemDeCampanha(${c.id})" class="text-[11px] text-red-400 hover:text-red-300 font-bold">Apagar lista</button>` : ''}
+                                    <button type="button" onclick="alternarCaixaListagemCampanha(${c.id})" class="text-xs text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+                                </div>
+                            </div>
+                            <textarea id="taColarListaCamp-${c.id}" rows="5" placeholder="Cola aqui as linhas copiadas do Excel / Google Sheets..." class="w-full bg-szdark text-white border border-gray-700 focus:border-rose-400 rounded-xl p-3 text-xs font-mono focus:outline-none">${(c.listagemBruta || '').replace(/</g, '&lt;')}</textarea>
+                            <div class="flex justify-end gap-2">
+                                <button type="button" onclick="formatarEGuardarListagemCampanha(${c.id})" class="bg-gradient-to-r from-rose-600 to-szorange hover:from-white hover:to-white text-white hover:text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow">
+                                    <i class="fas fa-wand-magic-sparkles mr-1"></i> Formatar &amp; Guardar na Campanha
+                                </button>
                             </div>
                         </div>
-                        <textarea id="taColarListaCamp-${c.id}" rows="5" placeholder="Cola aqui as linhas copiadas do Excel / Google Sheets..." class="w-full bg-szdark text-white border border-gray-700 focus:border-rose-400 rounded-xl p-3 text-xs font-mono focus:outline-none">${(c.listagemBruta || '').replace(/</g, '&lt;')}</textarea>
-                        <div class="flex justify-end gap-2">
-                            <button type="button" onclick="formatarEGuardarListagemCampanha(${c.id})" class="bg-gradient-to-r from-rose-600 to-szorange hover:from-white hover:to-white text-white hover:text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow">
-                                <i class="fas fa-wand-magic-sparkles mr-1"></i> Formatar &amp; Guardar na Campanha
-                            </button>
-                        </div>
-                    </div>
 
-                    <!-- Listagem Formatada Guardada Dentro da Campanha -->
-                    ${renderListagemInternaCampanhaHtml(c)}
+                        <!-- Listagem Formatada Guardada Dentro da Campanha -->
+                        ${renderListagemInternaCampanhaHtml(c)}
+                    ` : ''}
                 </div>`;
             }).join('');
         }
