@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão Final v216 (ISRG)</title>
+    <title>StoreDash - Versão Final v217 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -593,7 +593,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v216</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v217</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -922,13 +922,17 @@
                         <input type="number" step="0.01" id="inputPremioObjetivo" placeholder="Ex: 116500" class="w-full bg-black text-emerald-400 font-extrabold text-lg border border-gray-600 rounded-lg px-3 py-2.5 focus:border-emerald-400 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs text-emerald-300 font-bold uppercase mb-1">Início do Mês</label>
-                        <input type="date" style="cursor:pointer" id="inputPremioDataInicio" class="w-full bg-black text-white font-bold text-sm border border-emerald-500/40 rounded-lg px-3 py-2.5 focus:border-emerald-400 focus:outline-none">
+                        <label class="block text-xs text-emerald-300 font-bold uppercase mb-1">Dia Exato de Início</label>
+                        <input type="date" style="cursor:pointer" id="inputPremioDataInicio" onchange="aoMudarDatasPlanoMensal()" class="w-full bg-black text-white font-bold text-sm border border-emerald-500/40 rounded-lg px-3 py-2.5 focus:border-emerald-400 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs text-amber-300 font-bold uppercase mb-1">Fim do Mês (Fecho)</label>
-                        <input type="date" style="cursor:pointer" id="inputPremioDataFim" class="w-full bg-black text-white font-bold text-sm border border-amber-500/40 rounded-lg px-3 py-2.5 focus:border-emerald-400 focus:outline-none">
+                        <label class="block text-xs text-amber-300 font-bold uppercase mb-1">Dia Exato de Término</label>
+                        <input type="date" style="cursor:pointer" id="inputPremioDataFim" onchange="aoMudarDatasPlanoMensal()" class="w-full bg-black text-white font-bold text-sm border border-amber-500/40 rounded-lg px-3 py-2.5 focus:border-emerald-400 focus:outline-none">
                     </div>
+                </div>
+                <div id="premioModalIntervaloBadge" class="hidden bg-black/50 border border-emerald-500/30 rounded-lg px-3 py-1.5 text-[11px] font-bold text-emerald-300 flex items-center justify-between">
+                    <span id="premioModalIntervaloTexto"></span>
+                    <span id="premioModalIntervaloDias" class="font-mono text-amber-300"></span>
                 </div>
 
                 <div>
@@ -1251,7 +1255,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v216</span>
+                    <span class="hidden md:inline">v217</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -6307,6 +6311,7 @@ function apagarRegistoFechoCaixa(id) {
                 vendasDia: globalVendasDia,
                 vendasSheet: globalVendasSheet,
                 premioMes: globalPremioMes,
+                ciclosPremioMes: globalCiclosPremioMes,
                 kudosBadgesExtra: globalKudosBadgesExtra,
                 equipaPerfis: PERFIS_LOJA,
                 ordemSeparadores: globalOrdemSeparadores,
@@ -10531,11 +10536,17 @@ function apagarRegistoFechoCaixa(id) {
         let globalCiclosPremioMes = {}; // { '2026-11': { objetivoMensal, acumuladoOntem, dataInicio, dataFecho, vendasDiariasColadas }, '2026-12': { ... } }
         let cicloPremioSelecionado = '';
 
-        function chaveCicloDeDataISO(isoStr, dataFechoFallback) {
-            const m = String(isoStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-            if (m) return `${m[1]}-${m[2]}`;
-            const mf = String(dataFechoFallback || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-            if (mf) return `${mf[1]}-${mf[2]}`;
+        function chaveCicloDeDataISO(isoInicio, isoFim) {
+            const dtIni = parseDataFlexivel(isoInicio);
+            const dtFim = parseDataFlexivel(isoFim);
+            if (dtIni && dtFim && dtFim >= dtIni) {
+                const mid = new Date(Math.round((dtIni.getTime() + dtFim.getTime()) / 2));
+                return `${mid.getFullYear()}-${String(mid.getMonth() + 1).padStart(2, '0')}`;
+            }
+            const ref = dtIni || dtFim;
+            if (ref) {
+                return `${ref.getFullYear()}-${String(ref.getMonth() + 1).padStart(2, '0')}`;
+            }
             const hoje = new Date();
             return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
         }
@@ -10544,12 +10555,18 @@ function apagarRegistoFechoCaixa(id) {
             if (cicloPremioSelecionado && globalCiclosPremioMes[cicloPremioSelecionado]) {
                 return cicloPremioSelecionado;
             }
+            const hojeISO = new Date().toISOString().split('T')[0];
+            const chaves = Object.keys(globalCiclosPremioMes).sort();
+            const cicloDeHoje = chaves.find(k => {
+                const c = globalCiclosPremioMes[k];
+                return c && c.dataInicio && c.dataFecho && hojeISO >= c.dataInicio && hojeISO <= c.dataFecho;
+            });
+            if (cicloDeHoje) return cicloDeHoje;
             const chaveAtual = chaveCicloDeDataISO(
-                new Date().toISOString().split('T')[0],
+                globalPremioMes && globalPremioMes.dataInicio,
                 globalPremioMes && globalPremioMes.dataFecho
             );
             if (globalCiclosPremioMes[chaveAtual]) return chaveAtual;
-            const chaves = Object.keys(globalCiclosPremioMes).sort();
             return chaves.length > 0 ? chaves[chaves.length - 1] : chaveAtual;
         }
 
@@ -10562,11 +10579,13 @@ function apagarRegistoFechoCaixa(id) {
         function registarCicloNoMapa(cicloObj) {
             if (!cicloObj || typeof cicloObj !== 'object') return;
             const chave = chaveCicloDeDataISO(cicloObj.dataInicio, cicloObj.dataFecho);
+            const ant = globalCiclosPremioMes[chave] || {};
             globalCiclosPremioMes[chave] = {
                 objetivoMensal: Number(cicloObj.objetivoMensal) || 0,
                 acumuladoOntem: Number(cicloObj.acumuladoOntem) || 0,
                 dataInicio: cicloObj.dataInicio || '',
                 dataFecho: cicloObj.dataFecho || '',
+                fechado: Boolean(cicloObj.fechado !== undefined ? cicloObj.fechado : ant.fechado),
                 vendasDiariasColadas: Array.isArray(cicloObj.vendasDiariasColadas)
                     ? JSON.parse(JSON.stringify(cicloObj.vendasDiariasColadas))
                     : []
@@ -10583,6 +10602,7 @@ function apagarRegistoFechoCaixa(id) {
                     acumuladoOntem: 0,
                     dataInicio: `${chave}-01`,
                     dataFecho: `${chave}-28`,
+                    fechado: false,
                     vendasDiariasColadas: []
                 };
             }
@@ -10594,6 +10614,7 @@ function apagarRegistoFechoCaixa(id) {
                 acumuladoOntem: c.acumuladoOntem,
                 dataInicio: c.dataInicio,
                 dataFecho: c.dataFecho,
+                fechado: Boolean(c.fechado),
                 vendasDiariasColadas: Array.isArray(c.vendasDiariasColadas) ? [...c.vendasDiariasColadas] : [],
                 updatedAt: Date.now()
             };
@@ -10614,57 +10635,70 @@ function apagarRegistoFechoCaixa(id) {
             globalCiclosPremioMes[k].fechado = true;
             guardarMapaCiclosPremio();
 
-            const outrasChaves = Object.keys(globalCiclosPremioMes).filter(x => x !== k).sort();
+            const outrasChaves = Object.keys(globalCiclosPremioMes).filter(x => x !== k && !globalCiclosPremioMes[x].fechado).sort();
             if (outrasChaves.length > 0) {
                 selecionarCicloPremioMes(outrasChaves[outrasChaves.length - 1]);
             } else {
-                const proxChave = m
-                    ? (() => {
-                        const dt = new Date(parseInt(m[1], 10), parseInt(m[2], 10), 1);
-                        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-                    })()
-                    : '2026-12';
-                criarNovoCicloMensal(proxChave);
+                criarNovoCicloMensal();
             }
             enviarDadosParaGitHub();
             renderizarPremioMes();
         }
 
+        function atualizarResumoIntervaloModalPremio() {
+            const box = document.getElementById('premioModalIntervaloBadge');
+            const txt = document.getElementById('premioModalIntervaloTexto');
+            const diasEl = document.getElementById('premioModalIntervaloDias');
+            const iniVal = document.getElementById('inputPremioDataInicio')?.value || '';
+            const fimVal = document.getElementById('inputPremioDataFim')?.value || '';
+            if (!box || !txt || !diasEl) return;
+            const dtIni = parseDataFlexivel(iniVal);
+            const dtFim = parseDataFlexivel(fimVal);
+            if (dtIni && dtFim && dtFim >= dtIni) {
+                const totalDias = Math.floor((dtFim - dtIni) / (1000 * 60 * 60 * 24)) + 1;
+                box.classList.remove('hidden');
+                txt.innerText = `Ciclo selecionado: ${formatarDataPT(iniVal)} → ${formatarDataPT(fimVal)}`;
+                diasEl.innerText = `${totalDias} dia(s)`;
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function aoMudarDatasPlanoMensal() {
+            atualizarResumoIntervaloModalPremio();
+            previsualizarColarVendasMes(true);
+        }
+
         function criarNovoCicloMensal(chavePadrao) {
             if (!perfilAtual || perfilAtual.role !== 'admin') return;
             const hoje = new Date();
-            const chave = chavePadrao || `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
-            const m = chave.match(/^(\d{4})-(\d{2})$/);
-            const ano = m ? parseInt(m[1], 10) : hoje.getFullYear();
-            const mesIdx = m ? parseInt(m[2], 10) - 1 : hoje.getMonth();
-            const ultimoDia = new Date(ano, mesIdx + 1, 0).getDate();
-            const iniISO = `${ano}-${String(mesIdx + 1).padStart(2, '0')}-01`;
-            const fimISO = `${ano}-${String(mesIdx + 1).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+            let iniISO = '';
+            let fimISO = '';
 
-            globalCiclosPremioMes[chave] = {
-                objetivoMensal: 0,
-                acumuladoOntem: 0,
-                dataInicio: iniISO,
-                dataFecho: fimISO,
-                fechado: false,
-                vendasDiariasColadas: []
-            };
-            cicloPremioSelecionado = chave;
-            globalPremioMes = {
-                ...globalPremioMes,
-                objetivoMensal: 0,
-                acumuladoOntem: 0,
-                dataInicio: iniISO,
-                dataFecho: fimISO,
-                fechado: false,
-                vendasDiariasColadas: [],
-                updatedAt: Date.now()
-            };
-            guardarMapaCiclosPremio();
-            try { localStorage.setItem('storeDashPremioMesV213', JSON.stringify(globalPremioMes)); } catch (e) {}
+            if (chavePadrao && /^\d{4}-\d{2}$/.test(chavePadrao)) {
+                const m = chavePadrao.match(/^(\d{4})-(\d{2})$/);
+                const ano = parseInt(m[1], 10);
+                const mesIdx = parseInt(m[2], 10) - 1;
+                const ultimoDia = new Date(ano, mesIdx + 1, 0).getDate();
+                iniISO = `${ano}-${String(mesIdx + 1).padStart(2, '0')}-01`;
+                fimISO = `${ano}-${String(mesIdx + 1).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+            } else {
+                // Sugerir o dia seguinte ao fecho do último ciclo gravado
+                const chaves = Object.keys(globalCiclosPremioMes).sort();
+                const ult = chaves.length > 0 ? globalCiclosPremioMes[chaves[chaves.length - 1]] : null;
+                const dtUltFim = ult ? parseDataFlexivel(ult.dataFecho) : null;
+                if (dtUltFim) {
+                    const dtNovoIni = new Date(dtUltFim.getFullYear(), dtUltFim.getMonth(), dtUltFim.getDate() + 1);
+                    const dtNovoFim = new Date(dtNovoIni.getFullYear(), dtNovoIni.getMonth() + 1, 0);
+                    iniISO = `${dtNovoIni.getFullYear()}-${String(dtNovoIni.getMonth() + 1).padStart(2, '0')}-${String(dtNovoIni.getDate()).padStart(2, '0')}`;
+                    fimISO = `${dtNovoFim.getFullYear()}-${String(dtNovoFim.getMonth() + 1).padStart(2, '0')}-${String(dtNovoFim.getDate()).padStart(2, '0')}`;
+                } else {
+                    const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+                    iniISO = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-01`;
+                    fimISO = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
+                }
+            }
 
-            renderizarPremioMes();
-            abrirModalPremioMes(true);
             const inpIni = document.getElementById('inputPremioDataInicio');
             const inpFim = document.getElementById('inputPremioDataFim');
             const inpObj = document.getElementById('inputPremioObjetivo');
@@ -10674,10 +10708,16 @@ function apagarRegistoFechoCaixa(id) {
             if (inpFim) inpFim.value = fimISO;
             if (inpObj) inpObj.value = '';
             if (inpAcum) inpAcum.value = 0;
-            if (txtArea) {
-                txtArea.value = '';
-                if (typeof previsualizarColarVendasMes === 'function') previsualizarColarVendasMes();
-            }
+            if (txtArea) txtArea.value = '';
+
+            const hojeVal = globalVendasDia ? (globalVendasDia.atual || 0) : 0;
+            const prevHoje = document.getElementById('modalPremioHojePreview');
+            if (prevHoje) prevHoje.innerText = '€' + hojeVal.toLocaleString('pt-PT');
+
+            previsualizarColarVendasMes(true);
+            atualizarResumoIntervaloModalPremio();
+            document.getElementById('modalPremioMes').classList.remove('hidden');
+            if (txtArea) setTimeout(() => txtArea.focus(), 100);
         }
 
         let globalPremioMes = {
@@ -10858,9 +10898,10 @@ function apagarRegistoFechoCaixa(id) {
             }
         }
 
-        function previsualizarColarVendasMes() {
+        function previsualizarColarVendasMes(fromDateChange) {
             const raw = document.getElementById('inputPremioColarDias').value;
-            const lista = parsearLinhasVendasDiariasPremio(raw);
+            const iniManual = document.getElementById('inputPremioDataInicio')?.value || '';
+            const lista = parsearLinhasVendasDiariasPremio(raw, iniManual);
             const badge = document.getElementById('previewColarPremioBadge');
             const boxPreview = document.getElementById('boxPreviewTabelaPlanoMensal');
             const gridPreview = document.getElementById('gridPreviewPlanoMensal');
@@ -10885,10 +10926,12 @@ function apagarRegistoFechoCaixa(id) {
 
                 const datasValidas = lista.map(x => x.isoData).filter(Boolean).sort();
                 const inpIniEl = document.getElementById('inputPremioDataInicio');
-                if (datasValidas.length > 0) {
-                    if (inpIniEl && !inpIniEl.value) inpIniEl.value = datasValidas[0];
-                    document.getElementById('inputPremioDataFim').value = datasValidas[datasValidas.length - 1];
+                const inpFimEl = document.getElementById('inputPremioDataFim');
+                if (datasValidas.length > 0 && !fromDateChange) {
+                    if (inpIniEl) inpIniEl.value = datasValidas[0];
+                    if (inpFimEl) inpFimEl.value = datasValidas[datasValidas.length - 1];
                 }
+                atualizarResumoIntervaloModalPremio();
 
                 if (boxPreview && gridPreview) {
                     boxPreview.classList.remove('hidden');
@@ -10913,6 +10956,7 @@ function apagarRegistoFechoCaixa(id) {
             } else {
                 if (badge) badge.innerText = '0 dias';
                 if (boxPreview) boxPreview.classList.add('hidden');
+                atualizarResumoIntervaloModalPremio();
             }
         }
         function aplicarObjetivoDoPlanoNoDiaAtual() {
@@ -11078,9 +11122,10 @@ function apagarRegistoFechoCaixa(id) {
             if (txtArea) {
                 if (Array.isArray(globalPremioMes.vendasDiariasColadas) && globalPremioMes.vendasDiariasColadas.length > 0) {
                     txtArea.value = globalPremioMes.vendasDiariasColadas.map(d => {
-                        if ((d.objetivoDia || 0) > 0 && (d.valor || 0) > 0) return `${d.label}\t${d.objetivoDia}\t${d.valor}`;
-                        if ((d.objetivoDia || 0) > 0) return `${d.label}\t${d.objetivoDia}`;
-                        return `${d.label}\t${d.valor}`;
+                        const dtLbl = d.isoData ? formatarDataPT(d.isoData) : d.label;
+                        if ((d.objetivoDia || 0) > 0 && (d.valor || 0) > 0) return `${dtLbl}\t${d.objetivoDia}\t${d.valor}`;
+                        if ((d.objetivoDia || 0) > 0) return `${dtLbl}\t${d.objetivoDia}`;
+                        return `${dtLbl}\t${d.valor}`;
                     }).join('\n');
                 } else {
                     txtArea.value = '';
@@ -11102,11 +11147,11 @@ function apagarRegistoFechoCaixa(id) {
 
         function guardarPremioMes() {
             const obj = parseFloat(document.getElementById('inputPremioObjetivo').value) || 0;
-            const rawColado = (document.getElementById('inputPremioColarDias').value || '').trim();
-            const listaColada = rawColado ? parsearLinhasVendasDiariasPremio(rawColado) : [];
-            let acumOntem = parseFloat(document.getElementById('inputPremioAcumuladoOntem').value) || 0;
             const dataInicio = document.getElementById('inputPremioDataInicio')?.value || '';
             const dataFecho = document.getElementById('inputPremioDataFim').value;
+            const rawColado = (document.getElementById('inputPremioColarDias').value || '').trim();
+            const listaColada = rawColado ? parsearLinhasVendasDiariasPremio(rawColado, dataInicio) : [];
+            let acumOntem = parseFloat(document.getElementById('inputPremioAcumuladoOntem').value) || 0;
 
             if (obj <= 0) return alert('Define um objetivo mensal válido.');
             if (!dataFecho) return alert('Seleciona a data de fecho do mês.');
@@ -11584,6 +11629,7 @@ function apagarRegistoFechoCaixa(id) {
                 vendasDia: globalVendasDia,
                 vendasSheet: globalVendasSheet,
                 premioMes: globalPremioMes,
+                ciclosPremioMes: globalCiclosPremioMes,
                 kudos: globalKudos,
                 sportCandysResgates: globalSportCandysResgates,
                 kudosBadgesExtra: globalKudosBadgesExtra,
@@ -11987,6 +12033,7 @@ function apagarRegistoFechoCaixa(id) {
                             }
                             if (remoteData.premioMes && (Date.now() - localVendasModifiedAt) > 15000 && (remoteData.premioMes.updatedAt || 0) > (globalPremioMes.updatedAt || 0)) {
                                 globalPremioMes = { ...globalPremioMes, ...remoteData.premioMes };
+                                if (remoteData.ciclosPremioMes && typeof remoteData.ciclosPremioMes === 'object') { globalCiclosPremioMes = { ...globalCiclosPremioMes, ...remoteData.ciclosPremioMes }; guardarMapaCiclosPremio(); }
                                 try { globalPremioMes.updatedAt = Date.now(); localStorage.setItem('storeDashPremioMesV213', JSON.stringify(globalPremioMes)); } catch (e) {}
                             }
                         } catch (e) {}
@@ -12007,6 +12054,7 @@ function apagarRegistoFechoCaixa(id) {
                                 content: JSON.stringify({
                                     vendasDia: globalVendasDia,
                                     premioMes: globalPremioMes,
+                ciclosPremioMes: globalCiclosPremioMes,
                                     updatedAt: Date.now()
                                 })
                             },
@@ -12742,6 +12790,7 @@ function apagarRegistoFechoCaixa(id) {
                     acumuladoOntem: 90266,
                     dataInicio: '2026-11-01',
                     dataFecho: '2026-11-28',
+                    fechado: true,
                     vendasDiariasColadas: [...NOV_2026_DIAS_SEED]
                 };
             }
