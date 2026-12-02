@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão Final v241 (ISRG)</title>
+    <title>StoreDash - Versão Final v239 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -606,7 +606,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v241</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v239</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1268,7 +1268,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v241</span>
+                    <span class="hidden md:inline">v239</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -13172,9 +13172,11 @@ async function puxarDadosDoGitHub(forcar) {
                 if (inpGist) inpGist.value = globalCloudConfig.gistId;
                 atualizarIndicadorCloudUI('Nuvem Ativa', 'verde');
                 iniciarLoopSincronizacaoCloud();
-                setTimeout(() => {
-                    try { puxarDadosDoGitHub(false); } catch (e) {}
-                }, 400);
+                puxarDadosDoGitHub(true).then(() => {
+                    if (globalPaginasTop20.length === 0) puxarPdfDoGitHub('top20', 0, false);
+                    if (globalPaginasInfoSemanal.length === 0) puxarPdfDoGitHub('infoSemanal', 0, false);
+                    if (globalPaginasBriefing.length === 0) puxarPdfDoGitHub('briefing', 0, false);
+                });
             }
 
             renderizarEcraLogin();
