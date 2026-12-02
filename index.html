@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão Final v232 (ISRG)</title>
+    <title>StoreDash - Versão Final v236 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -566,20 +566,33 @@
     </div>
 
 
-    <!-- JANELA MODAL (Abre ao clicar em qualquer artigo na página do PDF) -->
+    <!-- JANELA MODAL (Abre ao clicar em qualquer artigo) -->
     <div id="modalArtigo" class="fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-[100] hidden backdrop-blur-md p-4" onclick="if(event.target === this) fecharModal()">
-        <div class="bg-szgray border-2 border-szorange rounded-2xl max-w-md w-full p-8 relative shadow-2xl text-center">
+        <div class="bg-szgray border-2 border-szorange rounded-2xl max-w-md w-full p-6 relative shadow-2xl text-center space-y-4">
             <button onclick="fecharModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl transition"><i class="fas fa-times-circle"></i></button>
-            <span class="inline-block text-xs font-bold bg-szorange text-black px-3 py-1 rounded-full uppercase mb-4">Artigo Selecionado</span>
-            <div class="bg-white p-3 rounded-xl mb-6 inline-block shadow-lg border border-gray-300">
-                <img id="modalImagem" src="" alt="Artigo" class="max-h-56 object-contain mx-auto rounded">
+            <span class="inline-block text-xs font-bold bg-szorange text-black px-3 py-1 rounded-full uppercase">Artigo Selecionado</span>
+
+            <div class="bg-white p-3 rounded-xl inline-block shadow-lg border border-gray-300">
+                <img id="modalImagem" src="" alt="Artigo" class="max-h-48 object-contain mx-auto rounded">
             </div>
-            <div class="bg-szdark rounded-lg p-3 mb-5 border border-gray-700">
+
+            <div class="bg-szdark rounded-lg p-3 border border-gray-700">
                 <span class="block text-gray-400 font-bold uppercase text-xs mb-1">Referência</span>
                 <span id="modalReferencia" class="text-2xl font-mono font-bold text-szorange tracking-widest">00000000</span>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow-lg flex flex-col items-center">
-                <p class="text-black text-xs font-bold uppercase mb-1"><i class="fas fa-barcode mr-1"></i> Leitura PDA</p>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <a id="modalWstocksLink" href="http://presencia-srv:2500/wstocksv2/" target="_blank" rel="noopener noreferrer" class="bg-sky-500 hover:bg-white text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition shadow flex items-center gap-1.5">
+                    <i class="fas fa-external-link-alt"></i> Consultar WStocks / Fotos
+                </a>
+                <button type="button" onclick="document.getElementById('modalFotoArtigoInput').click()" class="bg-szlightgray hover:bg-szorange text-white hover:text-black font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fas fa-camera"></i> Guardar Foto Local
+                </button>
+                <input type="file" id="modalFotoArtigoInput" accept="image/*" class="hidden" onchange="guardarFotoArtigoLocal(event)">
+            </div>
+
+            <div class="bg-white p-3.5 rounded-xl shadow-lg flex flex-col items-center">
+                <p class="text-black text-xs font-bold uppercase mb-1"><i class="fas fa-barcode mr-1"></i> Leitura PDA / Zebra</p>
                 <svg id="modalBarcode"></svg>
             </div>
         </div>
@@ -593,7 +606,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v236</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1255,7 +1268,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v232</span>
+                    <span class="hidden md:inline">v236</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -3701,6 +3714,12 @@
             </div>
 
             <div id="btrAreasCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+            <div class="bg-black/60 border border-sky-500/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-gray-300"><i class="fas fa-warehouse text-sky-400 mr-1.5"></i> Consulta de stocks noutras lojas e fotos de artigos via <strong class="text-sky-300 font-mono">http://presencia-srv:2500/wstocksv2/</strong></span>
+                <a href="http://presencia-srv:2500/wstocksv2/" target="_blank" rel="noopener noreferrer" class="bg-sky-500 hover:bg-white text-black font-extrabold px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fas fa-external-link-alt"></i> Abrir WStocks
+                </a>
+            </div>
 
             <div class="bg-szgray border border-gray-800 rounded-2xl p-3.5 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -11519,6 +11538,30 @@ function extrairEanOuDimoniDeTexto(raw) {
   if (mDim) return { codigo: mDim[1], tipo: 'DIMONI' };
   return null;
 }
+let globalFotosArtigosRefs = {};
+try {
+  const savedFotosArt = JSON.parse(localStorage.getItem('storeDashFotosArtigosV233') || '{}');
+  if (savedFotosArt && typeof savedFotosArt === 'object') globalFotosArtigosRefs = savedFotosArt;
+} catch (e) {}
+
+function guardarFotoArtigoLocal(event) {
+  const file = event.target && event.target.files && event.target.files[0];
+  const cod = String(document.getElementById('modalReferencia')?.innerText || '').trim();
+  if (!file || !cod) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const imgEl = document.getElementById('modalImagem');
+    const dataUrl = String(e.target.result || '');
+    if (dataUrl) {
+      globalFotosArtigosRefs[cod] = dataUrl;
+      try { localStorage.setItem('storeDashFotosArtigosV233', JSON.stringify(globalFotosArtigosRefs)); } catch (err) {}
+      if (imgEl) imgEl.src = dataUrl;
+    }
+    event.target.value = '';
+  };
+  reader.readAsDataURL(file);
+}
+
 function abrirCodigoBarrasPicar(codigo, tituloExtra) {
   const cod = String(codigo || '').trim();
   if (!cod) return;
@@ -11526,9 +11569,17 @@ function abrirCodigoBarrasPicar(codigo, tituloExtra) {
   const img = document.getElementById('modalImagem');
   const refEl = document.getElementById('modalReferencia');
   const svg = document.getElementById('modalBarcode');
+  const wLink = document.getElementById('modalWstocksLink');
   if (modal && refEl) {
+    if (wLink) {
+      wLink.href = 'http://presencia-srv:2500/wstocksv2/?ref=' + encodeURIComponent(cod);
+    }
     if (img) {
-      img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 80"><rect width="260" height="80" fill="#ffffff"/><text x="130" y="34" font-family="monospace" font-size="20" font-weight="bold" text-anchor="middle" fill="#111827">' + cod + '</text><text x="130" y="58" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#ff6600">' + String(tituloExtra || 'PICAR NA ZEBRA').replace(/[<>&"]/g, '') + '</text></svg>');
+      if (globalFotosArtigosRefs[cod]) {
+        img.src = globalFotosArtigosRefs[cod];
+      } else {
+        img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 80"><rect width="260" height="80" fill="#ffffff"/><text x="130" y="34" font-family="monospace" font-size="20" font-weight="bold" text-anchor="middle" fill="#111827">' + cod + '</text><text x="130" y="58" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#ff6600">' + String(tituloExtra || 'PICAR NA ZEBRA').replace(/[<>&"]/g, '') + '</text></svg>');
+      }
     }
     refEl.innerText = cod;
     if (svg && window.JsBarcode) {
@@ -13184,7 +13235,23 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         };
 
         let currentActiveTabId = 'dashboard';
-        function showTab(tabId) {
+        
+        function isLiderancaCompleta() {
+            const n = String((perfilAtual && perfilAtual.nome) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            return ['jorge carvalho', 'filipe moreira', 'fabio ferreira', 'flavio sousa'].includes(n);
+        }
+
+        function isTabPermitidaPerfilAtual(tabId) {
+            if (tabId === 'carregar') {
+                return Boolean(perfilAtual && (perfilAtual.role === 'admin' || isLiderancaCompleta()));
+            }
+            return true;
+        }
+function showTab(tabId) {
+            if (!isTabPermitidaPerfilAtual(tabId)) {
+                tabId = 'ferias2027';
+            }
+
             if (tabId === 'carregar' && (!perfilAtual || perfilAtual.role !== 'admin')) {
                 alert('Acesso restrito: apenas os administradores (Jorge, Filipe, Flávio e Fábio) podem aceder ao Gestor de Dados.');
                 tabId = 'horario';
@@ -14305,7 +14372,9 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                 const ativasCampanhas = globalCampanhas.filter(c => !c.concluida).length;
                 const novasSugestoes = globalSugestoes.filter(s => s.estado === 'Nova').length;
 
-                ulSide.innerHTML = globalOrdemSeparadores.map((id, idx) => {
+                
+                const listaMenuFiltrada = globalOrdemSeparadores;
+ulSide.innerHTML = listaMenuFiltrada.map((id, idx) => {
                     const s = SEPARADORES_DEFINICOES[id];
                     if (!s) return '';
 
@@ -14348,7 +14417,9 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             // 2. Renderizar Atalhos Rápidos no Início
             const qaGrid = document.getElementById('dashboardQuickAccessGrid');
             if (qaGrid) {
-                qaGrid.innerHTML = globalOrdemSeparadores.map(id => {
+                
+                const listaAtalhosFiltrada = globalOrdemSeparadores;
+qaGrid.innerHTML = listaAtalhosFiltrada.map(id => {
                     const s = SEPARADORES_DEFINICOES[id];
                     if (!s) return '';
                     return `
@@ -15015,7 +15086,11 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
 
             const podeDecidir = isGestorEquipaAutorizado();
 
-            box.innerHTML = globalPedidosTroca.map(p => {
+            
+                const trocasVisiveis = isLiderancaCompleta()
+                    ? globalPedidosTroca
+                    : globalPedidosTroca.filter(x => perfilAtual && (x.autor === perfilAtual.nome || x.colega === perfilAtual.nome));
+box.innerHTML = trocasVisiveis.map(p => {
                 let badgeSt = '<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Pendente</span>';
                 if (p.estado === 'Aprovado') badgeSt = `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Aprovado (${p.decididoPor})</span>`;
                 if (p.estado === 'Recusado') badgeSt = `<span class="bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Recusado (${p.decididoPor})</span>`;
@@ -15105,7 +15180,11 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
 
             const grid = document.getElementById('gridSaldosBancoHoras');
             if (grid) {
-                grid.innerHTML = PERFIS_LOJA.map(p => {
+                
+                    const perfisVisiveisBh = isLiderancaCompleta()
+                        ? PERFIS_LOJA
+                        : PERFIS_LOJA.filter(p => perfilAtual && p.nome === perfilAtual.nome);
+grid.innerHTML = perfisVisiveisBh.map(p => {
                     const saldo = parseFloat(globalBancoHorasSaldos[p.nome] || 0);
                     const isMine = (perfilAtual && perfilAtual.nome === p.nome);
                     let corSaldo = 'text-gray-300';
@@ -15310,10 +15389,10 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             const boxColabAdmin = document.getElementById('boxSelectColabFeriasAdmin');
             if (boxColabAdmin) boxColabAdmin.classList.toggle('hidden', !isGestor);
 
-            const pedidosLista = globalFerias2027Pedidos.filter(f => f.estado !== 'Aprovado');
+            const pedidosLista = globalFerias2027Pedidos.filter(f => f.estado !== 'Aprovado' && (isLiderancaCompleta() || (perfilAtual && f.colaborador === perfilAtual.nome)));
             const pendentesCount = globalFerias2027Pedidos.filter(f => f.estado === 'Pendente').length;
-            const aprovadasLista = globalFerias2027Pedidos
-                .filter(f => f.estado === 'Aprovado')
+const aprovadasLista = globalFerias2027Pedidos
+                .filter(f => f.estado === 'Aprovado' && (isLiderancaCompleta() || (perfilAtual && f.colaborador === perfilAtual.nome)))
                 .sort((a, b) => (a.dataInicio || '').localeCompare(b.dataInicio || ''));
 
             const bPed = document.getElementById('badgePedidosFeriasPendentes');
@@ -15371,9 +15450,13 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             if (mapaAnualBox) {
                 const mesesCurto = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
                 const filtroColabMapa = (document.getElementById('filtroColabFeriasAprovadas') || {}).value || 'TODOS';
-                const listaColabsMapa = (filtroColabMapa === 'TODOS')
+                
+                const baseColabsFerias = isLiderancaCompleta()
                     ? PERFIS_LOJA
-                    : PERFIS_LOJA.filter(p => p.nome === filtroColabMapa);
+                    : PERFIS_LOJA.filter(p => perfilAtual && p.nome === perfilAtual.nome);
+const listaColabsMapa = (filtroColabMapa === 'TODOS')
+                    ? baseColabsFerias
+                    : baseColabsFerias.filter(p => p.nome === filtroColabMapa);
 
                 let mHtml = `<table class="w-full text-left border-collapse text-xs">
                     <thead>
@@ -15431,7 +15514,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             // 2. Renderizar Resumo de Dias Aprovados por Colaborador + Lista Definitiva
             const resumoBox = document.getElementById('resumoDiasAprovadosPorColab');
             if (resumoBox) {
-                resumoBox.innerHTML = PERFIS_LOJA.map(p => {
+                resumoBox.innerHTML = baseColabsFerias.map(p => {
                     const totalDias = aprovadasLista
                         .filter(f => f.colaborador === p.nome)
                         .reduce((acc, f) => acc + (parseInt(f.diasUteis) || 0), 0);
