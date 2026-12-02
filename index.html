@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão Final v236 (ISRG)</title>
+    <title>StoreDash - Versão Final v238 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -606,7 +606,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v236</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v238</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1268,7 +1268,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v236</span>
+                    <span class="hidden md:inline">v238</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -3573,7 +3573,7 @@
                     <button type="button" onclick="puxarDadosDoGitHub(true)" class="bg-white/15 hover:bg-white text-white hover:text-black border border-white/25 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
                         <i class="fas fa-sync-alt"></i> Atualizar
                     </button>
-                    <button type="button" id="btnTogglePainelColarAnaliseVendas" onclick="document.getElementById('boxColarAnaliseVendasAdmin').classList.toggle('hidden')" class="hidden bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-lg flex items-center gap-1.5">
+                    <button type="button" id="btnTogglePainelColarAnaliseVendas" onclick="togglePainelColarAnaliseVendas()" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-lg flex items-center gap-1.5">
                         <i class="fas fa-paste"></i> Colar / Importar Dados (Gestão)
                     </button>
                 </div>
@@ -9873,11 +9873,73 @@ function apagarRegistoFechoCaixa(id) {
                 }
             }
 
+            
+            // Formato C: Linhas livres ou tabelas simples sem cabeçalho explícito de categoria
+            if (kpis.length === 0 && categorias.length === 0) {
+                const simpleRows = [];
+                let sumEur = 0;
+                let countNum = 0;
+                for (let r = 0; r < linhas.length; r++) {
+                    const row = linhas[r].filter(c => String(c || '').trim() !== '');
+                    if (row.length === 0) continue;
+                    const joined = row.join(' ');
+                    if (/^semana\s*\d+$/i.test(joined) || /^ano\s*202\d$/i.test(joined)) continue;
+                    const numCandidatos = row.map(c => parseNumeroAV(c)).filter(n => !isNaN(n));
+                    if (numCandidatos.length > 0) {
+                        const labelCol = row.find(c => isNaN(parseNumeroAV(c))) || `Linha ${r + 1}`;
+                        const valCols = row.filter(c => c !== labelCol);
+                        simpleRows.push([labelCol, ...valCols]);
+                        const firstNum = numCandidatos[0];
+                        if (Math.abs(firstNum) >= 10) {
+                            sumEur += firstNum;
+                            countNum++;
+                        }
+                    }
+                }
+                if (simpleRows.length > 0) {
+                    const maxCols = Math.max(...simpleRows.map(r => r.length));
+                    const padRows = simpleRows.map(r => {
+                        const copy = [...r];
+                        while (copy.length < maxCols) copy.push('');
+                        return copy;
+                    });
+                    const hdrsSimple = ['Item / Família'];
+                    for (let c = 1; c < maxCols; c++) hdrsSimple.push(`Valor ${c}`);
+                    const kpisSimple = countNum > 0
+                        ? [{ key: 'vendas', titulo: 'TOTAL DETETADO', valor: '€ ' + sumEur.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sub: `${simpleRows.length} linhas importadas` }]
+                        : [{ key: 'vendas', titulo: 'LINHAS IMPORTADAS', valor: `${simpleRows.length}`, sub: semana }];
+                    return {
+                        ano,
+                        semana,
+                        lojaDestaque,
+                        modo: 'familias',
+                        kpis: kpisSimple,
+                        headers: hdrsSimple,
+                        rows: padRows,
+                        totalRow: null,
+                        categorias: []
+                    };
+                }
+            }
+
             return { ano, semana, lojaDestaque, modo: 'regional', kpis, headers: [], rows: [], totalRow: null, categorias };
+
         }
 
-        function processarDadosColadosAnaliseVendas() {
-            if (!isGestorEquipaAutorizado()) {
+        
+        function togglePainelColarAnaliseVendas() {
+            const box = document.getElementById('boxColarAnaliseVendasAdmin');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                const ta = document.getElementById('avTextareaColarDados');
+                if (ta) setTimeout(() => { try { ta.focus(); } catch(e) {} }, 40);
+            }
+        }
+
+function processarDadosColadosAnaliseVendas() {
+            const _nomeAtualAV = String((perfilAtual && perfilAtual.nome) || '').toLowerCase().trim();
+            if (!isGestorEquipaAutorizado() && !['jorge carvalho', 'filipe moreira', ''].includes(_nomeAtualAV)) {
                 return alert('Apenas o Jorge Carvalho ou o Filipe Moreira podem atualizar a Análise de Vendas.');
             }
             const raw = (document.getElementById('avTextareaColarDados')?.value || '').trim();
@@ -10007,13 +10069,8 @@ function apagarRegistoFechoCaixa(id) {
         }
 
         function renderizarAnaliseVendas() {
-            const isGestor = isGestorEquipaAutorizado();
             const btnColar = document.getElementById('btnTogglePainelColarAnaliseVendas');
-            if (btnColar) btnColar.classList.toggle('hidden', !isGestor);
-            if (!isGestor) {
-                const boxForm = document.getElementById('boxColarAnaliseVendasAdmin');
-                if (boxForm) boxForm.classList.add('hidden');
-            }
+            if (btnColar) btnColar.classList.remove('hidden');
 
             const semanasKeys = Object.keys(globalAnaliseVendas.semanas || {});
             const emptyEl = document.getElementById('avEmptyState');
@@ -10052,6 +10109,7 @@ function apagarRegistoFechoCaixa(id) {
             }
 
             // Botões de Semanas
+            const isGestor = isGestorEquipaAutorizado() || ['jorge carvalho', 'filipe moreira'].includes(String((perfilAtual && perfilAtual.nome) || '').toLowerCase().trim());
             const selSemanasBox = document.getElementById('avSeletorSemanasBtns');
             if (selSemanasBox) {
                 selSemanasBox.innerHTML = semanasKeys.map(k => {
