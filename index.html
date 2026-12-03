@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão Final v241 (ISRG)</title>
+    <title>StoreDash - Versão Final v232 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -566,33 +566,20 @@
     </div>
 
 
-    <!-- JANELA MODAL (Abre ao clicar em qualquer artigo) -->
+    <!-- JANELA MODAL (Abre ao clicar em qualquer artigo na página do PDF) -->
     <div id="modalArtigo" class="fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-[100] hidden backdrop-blur-md p-4" onclick="if(event.target === this) fecharModal()">
-        <div class="bg-szgray border-2 border-szorange rounded-2xl max-w-md w-full p-6 relative shadow-2xl text-center space-y-4">
+        <div class="bg-szgray border-2 border-szorange rounded-2xl max-w-md w-full p-8 relative shadow-2xl text-center">
             <button onclick="fecharModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl transition"><i class="fas fa-times-circle"></i></button>
-            <span class="inline-block text-xs font-bold bg-szorange text-black px-3 py-1 rounded-full uppercase">Artigo Selecionado</span>
-
-            <div class="bg-white p-3 rounded-xl inline-block shadow-lg border border-gray-300">
-                <img id="modalImagem" src="" alt="Artigo" class="max-h-48 object-contain mx-auto rounded">
+            <span class="inline-block text-xs font-bold bg-szorange text-black px-3 py-1 rounded-full uppercase mb-4">Artigo Selecionado</span>
+            <div class="bg-white p-3 rounded-xl mb-6 inline-block shadow-lg border border-gray-300">
+                <img id="modalImagem" src="" alt="Artigo" class="max-h-56 object-contain mx-auto rounded">
             </div>
-
-            <div class="bg-szdark rounded-lg p-3 border border-gray-700">
+            <div class="bg-szdark rounded-lg p-3 mb-5 border border-gray-700">
                 <span class="block text-gray-400 font-bold uppercase text-xs mb-1">Referência</span>
                 <span id="modalReferencia" class="text-2xl font-mono font-bold text-szorange tracking-widest">00000000</span>
             </div>
-
-            <div class="flex flex-wrap items-center justify-center gap-2">
-                <a id="modalWstocksLink" href="http://presencia-srv:2500/wstocksv2/" target="_blank" rel="noopener noreferrer" class="bg-sky-500 hover:bg-white text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition shadow flex items-center gap-1.5">
-                    <i class="fas fa-external-link-alt"></i> Consultar WStocks / Fotos
-                </a>
-                <button type="button" onclick="document.getElementById('modalFotoArtigoInput').click()" class="bg-szlightgray hover:bg-szorange text-white hover:text-black font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
-                    <i class="fas fa-camera"></i> Guardar Foto Local
-                </button>
-                <input type="file" id="modalFotoArtigoInput" accept="image/*" class="hidden" onchange="guardarFotoArtigoLocal(event)">
-            </div>
-
-            <div class="bg-white p-3.5 rounded-xl shadow-lg flex flex-col items-center">
-                <p class="text-black text-xs font-bold uppercase mb-1"><i class="fas fa-barcode mr-1"></i> Leitura PDA / Zebra</p>
+            <div class="bg-white p-4 rounded-xl shadow-lg flex flex-col items-center">
+                <p class="text-black text-xs font-bold uppercase mb-1"><i class="fas fa-barcode mr-1"></i> Leitura PDA</p>
                 <svg id="modalBarcode"></svg>
             </div>
         </div>
@@ -606,7 +593,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v241</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1268,7 +1255,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v241</span>
+                    <span class="hidden md:inline">v232</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -3573,7 +3560,7 @@
                     <button type="button" onclick="puxarDadosDoGitHub(true)" class="bg-white/15 hover:bg-white text-white hover:text-black border border-white/25 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
                         <i class="fas fa-sync-alt"></i> Atualizar
                     </button>
-                    <button type="button" id="btnTogglePainelColarAnaliseVendas" onclick="togglePainelColarAnaliseVendas()" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-lg flex items-center gap-1.5">
+                    <button type="button" id="btnTogglePainelColarAnaliseVendas" onclick="document.getElementById('boxColarAnaliseVendasAdmin').classList.toggle('hidden')" class="hidden bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-lg flex items-center gap-1.5">
                         <i class="fas fa-paste"></i> Colar / Importar Dados (Gestão)
                     </button>
                 </div>
@@ -3714,12 +3701,6 @@
             </div>
 
             <div id="btrAreasCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-            <div class="bg-black/60 border border-sky-500/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="text-gray-300"><i class="fas fa-warehouse text-sky-400 mr-1.5"></i> Consulta de stocks noutras lojas e fotos de artigos via <strong class="text-sky-300 font-mono">http://presencia-srv:2500/wstocksv2/</strong></span>
-                <a href="http://presencia-srv:2500/wstocksv2/" target="_blank" rel="noopener noreferrer" class="bg-sky-500 hover:bg-white text-black font-extrabold px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5">
-                    <i class="fas fa-external-link-alt"></i> Abrir WStocks
-                </a>
-            </div>
 
             <div class="bg-szgray border border-gray-800 rounded-2xl p-3.5 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -9873,73 +9854,11 @@ function apagarRegistoFechoCaixa(id) {
                 }
             }
 
-            
-            // Formato C: Linhas livres ou tabelas simples sem cabeçalho explícito de categoria
-            if (kpis.length === 0 && categorias.length === 0) {
-                const simpleRows = [];
-                let sumEur = 0;
-                let countNum = 0;
-                for (let r = 0; r < linhas.length; r++) {
-                    const row = linhas[r].filter(c => String(c || '').trim() !== '');
-                    if (row.length === 0) continue;
-                    const joined = row.join(' ');
-                    if (/^semana\s*\d+$/i.test(joined) || /^ano\s*202\d$/i.test(joined)) continue;
-                    const numCandidatos = row.map(c => parseNumeroAV(c)).filter(n => !isNaN(n));
-                    if (numCandidatos.length > 0) {
-                        const labelCol = row.find(c => isNaN(parseNumeroAV(c))) || `Linha ${r + 1}`;
-                        const valCols = row.filter(c => c !== labelCol);
-                        simpleRows.push([labelCol, ...valCols]);
-                        const firstNum = numCandidatos[0];
-                        if (Math.abs(firstNum) >= 10) {
-                            sumEur += firstNum;
-                            countNum++;
-                        }
-                    }
-                }
-                if (simpleRows.length > 0) {
-                    const maxCols = Math.max(...simpleRows.map(r => r.length));
-                    const padRows = simpleRows.map(r => {
-                        const copy = [...r];
-                        while (copy.length < maxCols) copy.push('');
-                        return copy;
-                    });
-                    const hdrsSimple = ['Item / Família'];
-                    for (let c = 1; c < maxCols; c++) hdrsSimple.push(`Valor ${c}`);
-                    const kpisSimple = countNum > 0
-                        ? [{ key: 'vendas', titulo: 'TOTAL DETETADO', valor: '€ ' + sumEur.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sub: `${simpleRows.length} linhas importadas` }]
-                        : [{ key: 'vendas', titulo: 'LINHAS IMPORTADAS', valor: `${simpleRows.length}`, sub: semana }];
-                    return {
-                        ano,
-                        semana,
-                        lojaDestaque,
-                        modo: 'familias',
-                        kpis: kpisSimple,
-                        headers: hdrsSimple,
-                        rows: padRows,
-                        totalRow: null,
-                        categorias: []
-                    };
-                }
-            }
-
             return { ano, semana, lojaDestaque, modo: 'regional', kpis, headers: [], rows: [], totalRow: null, categorias };
-
         }
 
-        
-        function togglePainelColarAnaliseVendas() {
-            const box = document.getElementById('boxColarAnaliseVendasAdmin');
-            if (!box) return;
-            box.classList.toggle('hidden');
-            if (!box.classList.contains('hidden')) {
-                const ta = document.getElementById('avTextareaColarDados');
-                if (ta) setTimeout(() => { try { ta.focus(); } catch(e) {} }, 40);
-            }
-        }
-
-function processarDadosColadosAnaliseVendas() {
-            const _nomeAtualAV = String((perfilAtual && perfilAtual.nome) || '').toLowerCase().trim();
-            if (!isGestorEquipaAutorizado() && !['jorge carvalho', 'filipe moreira', ''].includes(_nomeAtualAV)) {
+        function processarDadosColadosAnaliseVendas() {
+            if (!isGestorEquipaAutorizado()) {
                 return alert('Apenas o Jorge Carvalho ou o Filipe Moreira podem atualizar a Análise de Vendas.');
             }
             const raw = (document.getElementById('avTextareaColarDados')?.value || '').trim();
@@ -10069,8 +9988,13 @@ function processarDadosColadosAnaliseVendas() {
         }
 
         function renderizarAnaliseVendas() {
+            const isGestor = isGestorEquipaAutorizado();
             const btnColar = document.getElementById('btnTogglePainelColarAnaliseVendas');
-            if (btnColar) btnColar.classList.remove('hidden');
+            if (btnColar) btnColar.classList.toggle('hidden', !isGestor);
+            if (!isGestor) {
+                const boxForm = document.getElementById('boxColarAnaliseVendasAdmin');
+                if (boxForm) boxForm.classList.add('hidden');
+            }
 
             const semanasKeys = Object.keys(globalAnaliseVendas.semanas || {});
             const emptyEl = document.getElementById('avEmptyState');
@@ -10109,7 +10033,6 @@ function processarDadosColadosAnaliseVendas() {
             }
 
             // Botões de Semanas
-            const isGestor = isGestorEquipaAutorizado() || ['jorge carvalho', 'filipe moreira'].includes(String((perfilAtual && perfilAtual.nome) || '').toLowerCase().trim());
             const selSemanasBox = document.getElementById('avSeletorSemanasBtns');
             if (selSemanasBox) {
                 selSemanasBox.innerHTML = semanasKeys.map(k => {
@@ -11596,30 +11519,6 @@ function extrairEanOuDimoniDeTexto(raw) {
   if (mDim) return { codigo: mDim[1], tipo: 'DIMONI' };
   return null;
 }
-let globalFotosArtigosRefs = {};
-try {
-  const savedFotosArt = JSON.parse(localStorage.getItem('storeDashFotosArtigosV233') || '{}');
-  if (savedFotosArt && typeof savedFotosArt === 'object') globalFotosArtigosRefs = savedFotosArt;
-} catch (e) {}
-
-function guardarFotoArtigoLocal(event) {
-  const file = event.target && event.target.files && event.target.files[0];
-  const cod = String(document.getElementById('modalReferencia')?.innerText || '').trim();
-  if (!file || !cod) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const imgEl = document.getElementById('modalImagem');
-    const dataUrl = String(e.target.result || '');
-    if (dataUrl) {
-      globalFotosArtigosRefs[cod] = dataUrl;
-      try { localStorage.setItem('storeDashFotosArtigosV233', JSON.stringify(globalFotosArtigosRefs)); } catch (err) {}
-      if (imgEl) imgEl.src = dataUrl;
-    }
-    event.target.value = '';
-  };
-  reader.readAsDataURL(file);
-}
-
 function abrirCodigoBarrasPicar(codigo, tituloExtra) {
   const cod = String(codigo || '').trim();
   if (!cod) return;
@@ -11627,17 +11526,9 @@ function abrirCodigoBarrasPicar(codigo, tituloExtra) {
   const img = document.getElementById('modalImagem');
   const refEl = document.getElementById('modalReferencia');
   const svg = document.getElementById('modalBarcode');
-  const wLink = document.getElementById('modalWstocksLink');
   if (modal && refEl) {
-    if (wLink) {
-      wLink.href = 'http://presencia-srv:2500/wstocksv2/?ref=' + encodeURIComponent(cod);
-    }
     if (img) {
-      if (globalFotosArtigosRefs[cod]) {
-        img.src = globalFotosArtigosRefs[cod];
-      } else {
-        img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 80"><rect width="260" height="80" fill="#ffffff"/><text x="130" y="34" font-family="monospace" font-size="20" font-weight="bold" text-anchor="middle" fill="#111827">' + cod + '</text><text x="130" y="58" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#ff6600">' + String(tituloExtra || 'PICAR NA ZEBRA').replace(/[<>&"]/g, '') + '</text></svg>');
-      }
+      img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 80"><rect width="260" height="80" fill="#ffffff"/><text x="130" y="34" font-family="monospace" font-size="20" font-weight="bold" text-anchor="middle" fill="#111827">' + cod + '</text><text x="130" y="58" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#ff6600">' + String(tituloExtra || 'PICAR NA ZEBRA').replace(/[<>&"]/g, '') + '</text></svg>');
     }
     refEl.innerText = cod;
     if (svg && window.JsBarcode) {
@@ -12534,42 +12425,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             }
         }
 
-        
-        function recuperarConfigCloudFallback() {
-            try {
-                let rawCfg = '';
-                try { rawCfg = localStorage.getItem('storeDashCloudConfigV213') || ''; } catch (e) {}
-                if (rawCfg) {
-                    const c = JSON.parse(rawCfg);
-                    if (c && c.ativo && c.token && c.gistId) {
-                        globalCloudConfig = { ...globalCloudConfig, ...c };
-                        return true;
-                    }
-                }
-                let rawKey = '';
-                if (typeof EMBEDDED_TEAM_CLOUD_KEY === 'string' && EMBEDDED_TEAM_CLOUD_KEY.startsWith('SD_KEY_')) {
-                    rawKey = EMBEDDED_TEAM_CLOUD_KEY;
-                } else if (typeof window.name === 'string' && window.name.startsWith('SD_CLOUD:SD_KEY_')) {
-                    rawKey = window.name.slice(9);
-                }
-                if (rawKey && rawKey.startsWith('SD_KEY_')) {
-                    let b64 = rawKey.replace('SD_KEY_', '').replace(/-/g, '+').replace(/_/g, '/');
-                    while (b64.length % 4) b64 += '=';
-                    const dec = JSON.parse(atob(b64));
-                    if (dec && dec.t && dec.g) {
-                        globalCloudConfig = { ativo: true, token: dec.t, gistId: dec.g, lastVersion: '' };
-                        try { localStorage.setItem('storeDashCloudConfigV213', JSON.stringify(globalCloudConfig)); } catch (e) {}
-                        return true;
-                    }
-                }
-            } catch (e) {}
-            return false;
-        }
-
-async function puxarDadosDoGitHub(forcar) {
-            if (!globalCloudConfig || !globalCloudConfig.ativo || !globalCloudConfig.token || !globalCloudConfig.gistId) {
-                if (typeof recuperarConfigCloudFallback === 'function') recuperarConfigCloudFallback();
-            }
+        async function puxarDadosDoGitHub(forcar) {
             if (!globalCloudConfig.ativo || !globalCloudConfig.token || !globalCloudConfig.gistId) return;
             if (isSyncingNow || pendingPushAfterSync) return;
       if (!forcar && window.__ghRateLimitUntil && Date.now() < window.__ghRateLimitUntil) return;
@@ -12807,7 +12663,7 @@ async function puxarDadosDoGitHub(forcar) {
             if (!globalCloudConfig.ativo) return;
             cloudSyncTimer = setInterval(() => {
                 puxarDadosDoGitHub(false);
-            }, 20000);
+            }, 45000);
         }
 
         setInterval(() => { verificarViragemDiaAutomatica(false); }, 60000);
@@ -13172,9 +13028,11 @@ async function puxarDadosDoGitHub(forcar) {
                 if (inpGist) inpGist.value = globalCloudConfig.gistId;
                 atualizarIndicadorCloudUI('Nuvem Ativa', 'verde');
                 iniciarLoopSincronizacaoCloud();
-                setTimeout(() => {
-                    try { puxarDadosDoGitHub(false); } catch (e) {}
-                }, 400);
+                puxarDadosDoGitHub(true).then(() => {
+                    if (globalPaginasTop20.length === 0) puxarPdfDoGitHub('top20', 0, false);
+                    if (globalPaginasInfoSemanal.length === 0) puxarPdfDoGitHub('infoSemanal', 0, false);
+                    if (globalPaginasBriefing.length === 0) puxarPdfDoGitHub('briefing', 0, false);
+                });
             }
 
             renderizarEcraLogin();
@@ -13326,23 +13184,7 @@ async function puxarDadosDoGitHub(forcar) {
         };
 
         let currentActiveTabId = 'dashboard';
-        
-        function isLiderancaCompleta() {
-            const n = String((perfilAtual && perfilAtual.nome) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-            return ['jorge carvalho', 'filipe moreira', 'fabio ferreira', 'flavio sousa'].includes(n);
-        }
-
-        function isTabPermitidaPerfilAtual(tabId) {
-            if (tabId === 'carregar') {
-                return Boolean(perfilAtual && (perfilAtual.role === 'admin' || isLiderancaCompleta()));
-            }
-            return true;
-        }
-function showTab(tabId) {
-            if (!isTabPermitidaPerfilAtual(tabId)) {
-                tabId = 'ferias2027';
-            }
-
+        function showTab(tabId) {
             if (tabId === 'carregar' && (!perfilAtual || perfilAtual.role !== 'admin')) {
                 alert('Acesso restrito: apenas os administradores (Jorge, Filipe, Flávio e Fábio) podem aceder ao Gestor de Dados.');
                 tabId = 'horario';
@@ -14463,9 +14305,7 @@ function showTab(tabId) {
                 const ativasCampanhas = globalCampanhas.filter(c => !c.concluida).length;
                 const novasSugestoes = globalSugestoes.filter(s => s.estado === 'Nova').length;
 
-                
-                const listaMenuFiltrada = globalOrdemSeparadores;
-ulSide.innerHTML = listaMenuFiltrada.map((id, idx) => {
+                ulSide.innerHTML = globalOrdemSeparadores.map((id, idx) => {
                     const s = SEPARADORES_DEFINICOES[id];
                     if (!s) return '';
 
@@ -14508,9 +14348,7 @@ ulSide.innerHTML = listaMenuFiltrada.map((id, idx) => {
             // 2. Renderizar Atalhos Rápidos no Início
             const qaGrid = document.getElementById('dashboardQuickAccessGrid');
             if (qaGrid) {
-                
-                const listaAtalhosFiltrada = globalOrdemSeparadores;
-qaGrid.innerHTML = listaAtalhosFiltrada.map(id => {
+                qaGrid.innerHTML = globalOrdemSeparadores.map(id => {
                     const s = SEPARADORES_DEFINICOES[id];
                     if (!s) return '';
                     return `
@@ -15177,11 +15015,7 @@ qaGrid.innerHTML = listaAtalhosFiltrada.map(id => {
 
             const podeDecidir = isGestorEquipaAutorizado();
 
-            
-                const trocasVisiveis = isLiderancaCompleta()
-                    ? globalPedidosTroca
-                    : globalPedidosTroca.filter(x => perfilAtual && (x.autor === perfilAtual.nome || x.colega === perfilAtual.nome));
-box.innerHTML = trocasVisiveis.map(p => {
+            box.innerHTML = globalPedidosTroca.map(p => {
                 let badgeSt = '<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Pendente</span>';
                 if (p.estado === 'Aprovado') badgeSt = `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Aprovado (${p.decididoPor})</span>`;
                 if (p.estado === 'Recusado') badgeSt = `<span class="bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Recusado (${p.decididoPor})</span>`;
@@ -15271,11 +15105,7 @@ box.innerHTML = trocasVisiveis.map(p => {
 
             const grid = document.getElementById('gridSaldosBancoHoras');
             if (grid) {
-                
-                    const perfisVisiveisBh = isLiderancaCompleta()
-                        ? PERFIS_LOJA
-                        : PERFIS_LOJA.filter(p => perfilAtual && p.nome === perfilAtual.nome);
-grid.innerHTML = perfisVisiveisBh.map(p => {
+                grid.innerHTML = PERFIS_LOJA.map(p => {
                     const saldo = parseFloat(globalBancoHorasSaldos[p.nome] || 0);
                     const isMine = (perfilAtual && perfilAtual.nome === p.nome);
                     let corSaldo = 'text-gray-300';
@@ -15480,10 +15310,10 @@ grid.innerHTML = perfisVisiveisBh.map(p => {
             const boxColabAdmin = document.getElementById('boxSelectColabFeriasAdmin');
             if (boxColabAdmin) boxColabAdmin.classList.toggle('hidden', !isGestor);
 
-            const pedidosLista = globalFerias2027Pedidos.filter(f => f.estado !== 'Aprovado' && (isLiderancaCompleta() || (perfilAtual && f.colaborador === perfilAtual.nome)));
+            const pedidosLista = globalFerias2027Pedidos.filter(f => f.estado !== 'Aprovado');
             const pendentesCount = globalFerias2027Pedidos.filter(f => f.estado === 'Pendente').length;
-const aprovadasLista = globalFerias2027Pedidos
-                .filter(f => f.estado === 'Aprovado' && (isLiderancaCompleta() || (perfilAtual && f.colaborador === perfilAtual.nome)))
+            const aprovadasLista = globalFerias2027Pedidos
+                .filter(f => f.estado === 'Aprovado')
                 .sort((a, b) => (a.dataInicio || '').localeCompare(b.dataInicio || ''));
 
             const bPed = document.getElementById('badgePedidosFeriasPendentes');
@@ -15541,13 +15371,9 @@ const aprovadasLista = globalFerias2027Pedidos
             if (mapaAnualBox) {
                 const mesesCurto = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
                 const filtroColabMapa = (document.getElementById('filtroColabFeriasAprovadas') || {}).value || 'TODOS';
-                
-                const baseColabsFerias = isLiderancaCompleta()
+                const listaColabsMapa = (filtroColabMapa === 'TODOS')
                     ? PERFIS_LOJA
-                    : PERFIS_LOJA.filter(p => perfilAtual && p.nome === perfilAtual.nome);
-const listaColabsMapa = (filtroColabMapa === 'TODOS')
-                    ? baseColabsFerias
-                    : baseColabsFerias.filter(p => p.nome === filtroColabMapa);
+                    : PERFIS_LOJA.filter(p => p.nome === filtroColabMapa);
 
                 let mHtml = `<table class="w-full text-left border-collapse text-xs">
                     <thead>
@@ -15605,7 +15431,7 @@ const listaColabsMapa = (filtroColabMapa === 'TODOS')
             // 2. Renderizar Resumo de Dias Aprovados por Colaborador + Lista Definitiva
             const resumoBox = document.getElementById('resumoDiasAprovadosPorColab');
             if (resumoBox) {
-                resumoBox.innerHTML = baseColabsFerias.map(p => {
+                resumoBox.innerHTML = PERFIS_LOJA.map(p => {
                     const totalDias = aprovadasLista
                         .filter(f => f.colaborador === p.nome)
                         .reduce((acc, f) => acc + (parseInt(f.diasUteis) || 0), 0);
