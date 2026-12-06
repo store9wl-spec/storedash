@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão v232.1 (ISRG)</title>
+    <title>StoreDash - Versão v232.3 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -593,7 +593,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232.1</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232.3</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1255,7 +1255,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v232.1</span>
+                    <span class="hidden md:inline">v232.3</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -3616,6 +3616,25 @@
             </div>
 
             <!-- Barra de Seleção de Semana + Ordenação e Filtros -->
+            
+            <!-- GUIA PRÁTICO PARA INSERIR DADOS (PARA QUANDO FORES DE FÉRIAS) -->
+            <div class="bg-sky-500/10 border border-sky-400/40 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirAV').classList.toggle('hidden')" class="text-xs sm:text-sm font-black text-sky-300 hover:text-white flex items-center gap-2 text-left">
+                        <i class="fas fa-book-open text-szorange"></i>
+                        <span>Nota / Guia: Como inserir ou atualizar a Análise de Vendas (ex.: quando fores de férias)</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirAV').classList.toggle('hidden')" class="text-[11px] font-bold text-sky-300 hover:underline">
+                        Mostrar / Esconder
+                    </button>
+                </div>
+                <div id="boxGuiaComoInserirAV" class="text-xs text-gray-200 space-y-2 pt-2 border-t border-sky-500/20 leading-relaxed">
+                    <p><strong class="text-white">1. Onde se insere:</strong> Apenas os perfis de gestão autorizados (<strong class="text-szorange">Jorge Carvalho</strong> ou <strong class="text-szorange">Filipe Moreira</strong>) veem o botão <strong>Colar / Importar Dados (Gestão)</strong>. Para a restante equipa, este painel fica em <strong>só leitura</strong>.</p>
+                    <p><strong class="text-white">2. Como copiar da folha original:</strong> Abre a folha de Análise de Vendas / Benchmarking no Excel ou Google Sheets, seleciona a tabela ou os blocos da semana pretendida, faz <strong>Ctrl+A</strong> (ou seleciona as linhas) e <strong>Ctrl+C</strong>.</p>
+                    <p><strong class="text-white">3. Como publicar sem perder o que já existe:</strong> Indica o <strong>Ano</strong> e a <strong>Semana</strong> (ex.: <code>Semana 42</code>), cola no campo de texto (ou importa o ficheiro <code>.xlsx</code> / <code>.csv</code>) e clica em <strong>Processar &amp; Publicar para Equipa</strong>. Cada semana fica guardada separadamente e sincroniza com a nuvem.</p>
+                </div>
+            </div>
+
             <div id="avBarraFiltros" class="hidden bg-szgray/90 border border-gray-800 rounded-2xl p-3 sm:p-4 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div class="flex flex-wrap items-center gap-2" id="avSeletorSemanasBtns"></div>
@@ -3701,6 +3720,26 @@
             </div>
 
             <div id="btrAreasCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+            
+            <!-- GUIA PRÁTICO PARA INSERIR DADOS (PARA QUANDO FORES DE FÉRIAS) -->
+            <div class="bg-amber-500/10 border border-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirRoturas').classList.toggle('hidden')" class="text-xs sm:text-sm font-black text-amber-300 hover:text-white flex items-center gap-2 text-left">
+                        <i class="fas fa-book-open text-szorange"></i>
+                        <span>Nota / Guia: Como alimentar as Roturas de Stock por semana (WK42, WK43, etc.)</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirRoturas').classList.toggle('hidden')" class="text-[11px] font-bold text-amber-300 hover:underline">
+                        Mostrar / Esconder
+                    </button>
+                </div>
+                <div id="boxGuiaComoInserirRoturas" class="text-xs text-gray-200 space-y-2 pt-2 border-t border-amber-500/20 leading-relaxed">
+                    <p><strong class="text-white">1. Escolher ou criar a semana:</strong> Seleciona no topo a semana pretendida (ex.: <code>WK42</code>, <code>WK43</code>) ou clica em <strong>+ Nova Semana</strong> para criar uma nova (ex.: <code>WK44</code>).</p>
+                    <p><strong class="text-white">2. Inserir os dados:</strong> Clica em <strong>Colar Ficheiro da Semana</strong>, cola os dados copiados da tabela/folha (ou clica em <strong>Excel/CSV</strong> para carregar o ficheiro) e clica em <strong>Gravar na Semana</strong>.</p>
+                    <p><strong class="text-white">3. Leitura rápida pela equipa:</strong> A equipa pode alternar entre <strong>Cobertura Crítica</strong>, <strong>Rotura Total</strong>, <strong>Falta de Referências</strong> e <strong>Stock Parado</strong>, filtrar por área ou pesquisar por artigo/DIMONI sem alterar os dados da semana.</p>
+                </div>
+            </div>
+
 
             <div class="bg-szgray border border-gray-800 rounded-2xl p-3.5 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -17955,34 +17994,148 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
 
 <script>
 (function() {
-  function norm(s) {
+  var BTR_SEMANAS_KEY = 'storeDashDsBtrSemanasV232';
+  var BTR_SEMANA_ATIVA_KEY = 'storeDashDsBtrSemanaAtivaV232';
+
+  function normTxt(s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   }
-  function grupo(p) {
-    if (!p) return 'equipa';
-    var n = norm(p.nome);
+
+  function getGrupoUsuario(perfil) {
+    if (!perfil) return 'equipa';
+    var n = normTxt(perfil.nome);
     if (n === 'jorge carvalho' || n === 'filipe moreira') return 'criador';
-    if (n === 'fabio ferreira' || n === 'flavio sousa') return 'gestao';
-    if (n === 'loja' || p.isContaLoja) return 'loja';
-    if (n === 'miguel souto' || norm(p.cargo).indexOf('estagi') !== -1) return 'estagiario';
+    if (n === 'fabio ferreira' || n === 'flavio sousa') return 'gestao_sem_dados';
+    if (n === 'loja' || perfil.isContaLoja) return 'loja';
+    if (n === 'miguel souto' || normTxt(perfil.cargo).indexOf('estagi') !== -1) return 'estagiario';
     return 'equipa';
   }
-  function tabOk(tabId, p) {
-    var g = grupo(p);
-    if (g === 'criador' || g === 'loja') return true;
-    if (g === 'gestao') return tabId !== 'carregar';
-    if (g === 'estagiario') return (tabId === 'horario' || tabId === 'chatEquipa');
+
+  // --- 1. PERSISTÊNCIA COMPLETA DAS ROTURAS DE STOCK (WK42, WK43, ETC.) ---
+  function guardarRoturasLocal() {
+    try {
+      if (typeof window.globalDsBtrSemanas === 'object' && window.globalDsBtrSemanas) {
+        localStorage.setItem(BTR_SEMANAS_KEY, JSON.stringify(window.globalDsBtrSemanas));
+      }
+      if (window.btrSemanaAtiva) {
+        localStorage.setItem(BTR_SEMANA_ATIVA_KEY, String(window.btrSemanaAtiva));
+      }
+    } catch (e) {}
+  }
+
+  function carregarRoturasLocal() {
+    try {
+      var rawSem = localStorage.getItem(BTR_SEMANAS_KEY);
+      if (rawSem) {
+        var parsed = JSON.parse(rawSem);
+        if (parsed && typeof parsed === 'object') {
+          window.globalDsBtrSemanas = Object.assign({}, window.globalDsBtrSemanas || {}, parsed);
+        }
+      }
+      var semAtiva = localStorage.getItem(BTR_SEMANA_ATIVA_KEY);
+      if (semAtiva && window.globalDsBtrSemanas && window.globalDsBtrSemanas[semAtiva]) {
+        window.btrSemanaAtiva = semAtiva;
+        window.globalDsBtrData = window.globalDsBtrSemanas[semAtiva];
+      }
+    } catch (e) {}
+  }
+
+  carregarRoturasLocal();
+
+  // Wrap roturas functions to save locally and push to GitHub
+  ['criarNovaSemanaRoturas', 'selecionarSemanaRoturas', 'processarColagemRoturasSemana'].forEach(function(fnName) {
+    var orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = function() {
+        var res = orig.apply(this, arguments);
+        guardarRoturasLocal();
+        if (typeof window.enviarDadosParaGitHub === 'function') {
+          setTimeout(function() { try { window.enviarDadosParaGitHub(); } catch (e) {} }, 120);
+        }
+        return res;
+      };
+    }
+  });
+
+  // Include dsBtrSemanas and btrSemanaAtiva in recolherEstadoPartilhado
+  var origRecolher = window.recolherEstadoPartilhado;
+  if (typeof origRecolher === 'function') {
+    window.recolherEstadoPartilhado = function() {
+      var st = origRecolher.apply(this, arguments) || {};
+      st.dsBtrSemanas = window.globalDsBtrSemanas || {};
+      st.btrSemanaAtiva = window.btrSemanaAtiva || 'WK42';
+      return st;
+    };
+  }
+
+  // Merge dsBtrSemanas in aplicarEstadoPartilhado without wiping weeks that already have data
+  var origAplicarEstado = window.aplicarEstadoPartilhado;
+  if (typeof origAplicarEstado === 'function') {
+    window.aplicarEstadoPartilhado = function(data) {
+      var res = origAplicarEstado.apply(this, arguments);
+      if (data && data.dsBtrSemanas && typeof data.dsBtrSemanas === 'object') {
+        var atual = window.globalDsBtrSemanas || {};
+        Object.keys(data.dsBtrSemanas).forEach(function(k) {
+          var remWeek = data.dsBtrSemanas[k];
+          var locWeek = atual[k];
+          var remHasRows = remWeek && Array.isArray(remWeek.rows) && remWeek.rows.length > 0;
+          var locHasRows = locWeek && Array.isArray(locWeek.rows) && locWeek.rows.length > 0;
+          if (remHasRows || !locHasRows) {
+            atual[k] = remWeek;
+          }
+        });
+        window.globalDsBtrSemanas = atual;
+        if (data.btrSemanaAtiva && atual[data.btrSemanaAtiva] && (!locWeek || !(locWeek.rows && locWeek.rows.length))) {
+          window.btrSemanaAtiva = data.btrSemanaAtiva;
+        }
+        if (atual[window.btrSemanaAtiva]) {
+          window.globalDsBtrData = atual[window.btrSemanaAtiva];
+        }
+        guardarRoturasLocal();
+        if (typeof window.renderizarDsBtrRoturas === 'function') {
+          try { window.renderizarDsBtrRoturas(); } catch (e) {}
+        }
+      }
+      return res;
+    };
+  }
+
+  // --- 2. REGRAS DE PERMISSÃO POR PERFIL ---
+  function isTabAllowed(tabId, perfil) {
+    var g = getGrupoUsuario(perfil);
+    if (g === 'criador') return true;
+    if (g === 'gestao_sem_dados') return tabId !== 'carregar';
+    if (g === 'loja') return tabId !== 'carregar';
+    if (g === 'estagiario') return (tabId === 'horario' || tabId === 'chatEquipa' || tabId === 'dashboard');
+    // 'equipa': acesso básico (sem Gestor de Dados)
     return tabId !== 'carregar';
   }
-  function aplicar() {
+
+  function aplicarPermissoesUI() {
     var p = window.perfilAtual;
     if (!p) return;
-    var g = grupo(p);
+    var g = getGrupoUsuario(p);
+
     var navCarregar = document.getElementById('navItemCarregar');
-    if (navCarregar) navCarregar.classList.toggle('hidden', g !== 'criador');
+    if (navCarregar) {
+      navCarregar.classList.toggle('hidden', g !== 'criador');
+    }
+
+    // Botões exclusivos de gestão/admin
     document.querySelectorAll('.admin-only-btn').forEach(function(btn) {
-      btn.classList.toggle('hidden', g !== 'criador' && g !== 'loja');
+      if (g === 'criador') {
+        btn.classList.remove('hidden');
+      } else if (g === 'loja') {
+        // Loja pode registar vendas/fecho mas não mexer em configurações/apagar dados
+        var oc = btn.getAttribute('onclick') || '';
+        var isDestructive = oc.indexOf('resetar') !== -1 || oc.indexOf('limpar') !== -1 || oc.indexOf('apagar') !== -1;
+        btn.classList.toggle('hidden', isDestructive);
+      } else {
+        btn.classList.add('hidden');
+      }
     });
+
+    // Estagiário: apenas horário e chat
     if (g === 'estagiario') {
       if (typeof window.filtroSoMeuHorarioAtivo !== 'undefined') window.filtroSoMeuHorarioAtivo = true;
       var btnMeu = document.getElementById('btnToggleSoMeuHorario');
@@ -17992,40 +18145,87 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         if (el) el.classList.add('hidden');
       });
     }
+
+    // Equipa: ocultar ações de colagem/alteração de ficheiros ou gestão avançada
+    if (g === 'equipa') {
+      ['boxPasteKpisSprays', 'boxNovoComunicadoGestao', 'boxEditPremioSpraysAdmin', 'boxColarAnaliseVendasAdmin', 'boxColarFicheiroRoturasSemana'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    // Filtrar separadores visíveis no menu lateral
     var sideList = document.getElementById('sidebarDynamicTabsList');
     if (sideList) {
       sideList.querySelectorAll('a[data-tab]').forEach(function(a) {
         var t = a.getAttribute('data-tab');
         var li = a.closest('li');
-        if (li) li.classList.toggle('hidden', !tabOk(t, p));
+        if (li) li.classList.toggle('hidden', !isTabAllowed(t, p));
       });
     }
   }
-  var origShow = window.showTab;
-  if (typeof origShow === 'function') {
+
+  var origShowTab = window.showTab;
+  if (typeof origShowTab === 'function') {
     window.showTab = function(tabId) {
       var p = window.perfilAtual;
-      if (p && !tabOk(tabId, p)) {
-        tabId = (grupo(p) === 'estagiario') ? 'horario' : 'dashboard';
+      if (p && !isTabAllowed(tabId, p)) {
+        tabId = (getGrupoUsuario(p) === 'estagiario') ? 'horario' : 'dashboard';
       }
-      var r = origShow.apply(this, arguments);
-      setTimeout(aplicar, 30);
+      var r = origShowTab.apply(this, arguments);
+      setTimeout(aplicarPermissoesUI, 30);
       return r;
     };
   }
-  var origSess = window.aplicarSessaoPerfil;
-  if (typeof origSess === 'function') {
+
+  var origAplicarSessao = window.aplicarSessaoPerfil;
+  if (typeof origAplicarSessao === 'function') {
     window.aplicarSessaoPerfil = function(p) {
-      var r = origSess.apply(this, arguments);
-      if (grupo(p) === 'estagiario' && typeof window.showTab === 'function') {
+      var r = origAplicarSessao.apply(this, arguments);
+      if (getGrupoUsuario(p) === 'estagiario' && typeof window.showTab === 'function') {
         window.filtroSoMeuHorarioAtivo = true;
         window.showTab('horario');
       }
-      setTimeout(aplicar, 60);
+      setTimeout(aplicarPermissoesUI, 60);
       return r;
     };
   }
-  setInterval(aplicar, 1200);
+
+  setInterval(function() {
+    guardarRoturasLocal();
+    aplicarPermissoesUI();
+  }, 2000);
+})();
+</script>
+
+
+<script>
+(function() {
+  function melhorarFormatacaoVisitas() {
+    // 1. Análise de Vendas: melhorar legibilidade das tabelas e cartões
+    var avGrid = document.getElementById('avCategoriasGrid');
+    if (avGrid) {
+      avGrid.querySelectorAll('table').forEach(function(tbl) {
+        tbl.classList.add('w-full', 'text-left', 'border-collapse', 'text-xs', 'sm:text-[13px]');
+        tbl.querySelectorAll('th').forEach(function(th) {
+          th.classList.add('py-2.5', 'px-3', 'font-extrabold', 'uppercase', 'tracking-wider', 'bg-black/80', 'text-sky-300', 'border-b', 'border-gray-800', 'whitespace-nowrap');
+        });
+        tbl.querySelectorAll('td').forEach(function(td) {
+          td.classList.add('py-2.5', 'px-3', 'border-b', 'border-gray-800/70', 'align-middle');
+        });
+      });
+    }
+
+    // 2. Roturas de Stock: destacar valores numéricos e facilitar leitura
+    var btrBody = document.getElementById('btrTabelaBody');
+    if (btrBody) {
+      btrBody.querySelectorAll('tr').forEach(function(tr) {
+        tr.classList.add('hover:bg-white/[0.04]', 'transition');
+      });
+    }
+  }
+
+  setInterval(melhorarFormatacaoVisitas, 1500);
 })();
 </script>
 
