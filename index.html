@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão Final v232 (ISRG)</title>
+    <title>StoreDash - Versão v232.1 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -593,7 +593,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232.1</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1255,7 +1255,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v232</span>
+                    <span class="hidden md:inline">v232.1</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -17949,6 +17949,83 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+</script>
+
+
+<script>
+(function() {
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function grupo(p) {
+    if (!p) return 'equipa';
+    var n = norm(p.nome);
+    if (n === 'jorge carvalho' || n === 'filipe moreira') return 'criador';
+    if (n === 'fabio ferreira' || n === 'flavio sousa') return 'gestao';
+    if (n === 'loja' || p.isContaLoja) return 'loja';
+    if (n === 'miguel souto' || norm(p.cargo).indexOf('estagi') !== -1) return 'estagiario';
+    return 'equipa';
+  }
+  function tabOk(tabId, p) {
+    var g = grupo(p);
+    if (g === 'criador' || g === 'loja') return true;
+    if (g === 'gestao') return tabId !== 'carregar';
+    if (g === 'estagiario') return (tabId === 'horario' || tabId === 'chatEquipa');
+    return tabId !== 'carregar';
+  }
+  function aplicar() {
+    var p = window.perfilAtual;
+    if (!p) return;
+    var g = grupo(p);
+    var navCarregar = document.getElementById('navItemCarregar');
+    if (navCarregar) navCarregar.classList.toggle('hidden', g !== 'criador');
+    document.querySelectorAll('.admin-only-btn').forEach(function(btn) {
+      btn.classList.toggle('hidden', g !== 'criador' && g !== 'loja');
+    });
+    if (g === 'estagiario') {
+      if (typeof window.filtroSoMeuHorarioAtivo !== 'undefined') window.filtroSoMeuHorarioAtivo = true;
+      var btnMeu = document.getElementById('btnToggleSoMeuHorario');
+      if (btnMeu) btnMeu.classList.add('hidden');
+      ['btn-tab-semana', 'btn-tab-mes', 'subTabHorarioBtn-trocas', 'subTabHorarioBtn-bancoHoras'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+    var sideList = document.getElementById('sidebarDynamicTabsList');
+    if (sideList) {
+      sideList.querySelectorAll('a[data-tab]').forEach(function(a) {
+        var t = a.getAttribute('data-tab');
+        var li = a.closest('li');
+        if (li) li.classList.toggle('hidden', !tabOk(t, p));
+      });
+    }
+  }
+  var origShow = window.showTab;
+  if (typeof origShow === 'function') {
+    window.showTab = function(tabId) {
+      var p = window.perfilAtual;
+      if (p && !tabOk(tabId, p)) {
+        tabId = (grupo(p) === 'estagiario') ? 'horario' : 'dashboard';
+      }
+      var r = origShow.apply(this, arguments);
+      setTimeout(aplicar, 30);
+      return r;
+    };
+  }
+  var origSess = window.aplicarSessaoPerfil;
+  if (typeof origSess === 'function') {
+    window.aplicarSessaoPerfil = function(p) {
+      var r = origSess.apply(this, arguments);
+      if (grupo(p) === 'estagiario' && typeof window.showTab === 'function') {
+        window.filtroSoMeuHorarioAtivo = true;
+        window.showTab('horario');
+      }
+      setTimeout(aplicar, 60);
+      return r;
+    };
+  }
+  setInterval(aplicar, 1200);
 })();
 </script>
 
