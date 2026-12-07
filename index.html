@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão v232.3 (ISRG)</title>
+    <title>StoreDash - Versão v247.0 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -593,7 +593,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v232.3</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v247.0</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1255,7 +1255,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v232.3</span>
+                    <span class="hidden md:inline">v247.0</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -3686,135 +3686,47 @@
             </div>
         </div>
 
-        <!-- Tab Roturas & Pedidos de Stock -->
-        <div id="roturasStock" class="tab-content max-w-[1600px] w-full mx-auto space-y-4 pb-12">
-            <div class="bg-szgray border border-gray-800 rounded-2xl p-3.5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-1.5" id="btrSemanasTabsContainer"></div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="criarNovaSemanaRoturas()" class="bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-extrabold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1.5">
-                            <i class="fas fa-plus"></i> Nova Semana
-                        </button>
-                        <button type="button" onclick="document.getElementById('boxColarFicheiroRoturasSemana').classList.toggle('hidden')" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition shadow flex items-center gap-1.5">
-                            <i class="fas fa-paste"></i> Colar Ficheiro da Semana
-                        </button>
-                    </div>
+        
+
+        <!-- Tab Reposição Diária (PDF Manhã Vendidos Dia Anterior — Estilo Top 20 para Picar) -->
+        <div id="reposicaoLoja" class="tab-content max-w-[1600px] w-full mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold flex items-center">
+                        <i class="fas fa-dolly text-szorange mr-3"></i> Reposição Diária
+                        <span id="reposicaoDataBadge" class="ml-3 bg-szorange/20 border border-szorange/50 text-szorange text-xs font-extrabold px-3 py-1 rounded-full">Vendidos Dia Anterior</span>
+                    </h2>
+                    <p class="text-gray-400 text-sm mt-1">PDF matinal dos artigos vendidos no dia anterior para repor logo de manhã e picar código de barras.</p>
                 </div>
-
-                <div id="boxColarFicheiroRoturasSemana" class="hidden bg-black/65 border border-szorange/50 rounded-xl p-3 space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="text-[11px] font-bold text-gray-300">Colar dados para a semana (<span id="btrSemanaAtivaNomeLabel" class="text-szorange font-extrabold">WK42</span>):</label>
-                        <button type="button" onclick="document.getElementById('fileRoturasCombinadoInput').click()" class="bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-extrabold text-[11px] px-2.5 py-1 rounded-lg transition">
-                            <i class="fas fa-file-excel mr-1"></i> Excel/CSV
-                        </button>
-                        <input type="file" id="fileRoturasCombinadoInput" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden" onchange="importarFicheiroRoturas(event)">
-                    </div>
-                    <textarea id="roturasTextareaCombinado" rows="5" placeholder="Cola aqui os dados da semana..." class="w-full bg-szdark text-white border border-gray-700 focus:border-szorange rounded-xl p-3 text-xs font-mono focus:outline-none"></textarea>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" onclick="limparDadosRoturas()" class="text-xs font-bold text-gray-400 hover:text-red-400 px-2.5 py-1.5">Limpar</button>
-                        <button type="button" onclick="processarColagemRoturasSemana()" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-1.5 rounded-xl transition shadow">
-                            <i class="fas fa-filter mr-1"></i> Gravar na Semana
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div id="btrAreasCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-
-            
-            <!-- GUIA PRÁTICO PARA INSERIR DADOS (PARA QUANDO FORES DE FÉRIAS) -->
-            <div class="bg-amber-500/10 border border-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirRoturas').classList.toggle('hidden')" class="text-xs sm:text-sm font-black text-amber-300 hover:text-white flex items-center gap-2 text-left">
-                        <i class="fas fa-book-open text-szorange"></i>
-                        <span>Nota / Guia: Como alimentar as Roturas de Stock por semana (WK42, WK43, etc.)</span>
-                    </button>
-                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirRoturas').classList.toggle('hidden')" class="text-[11px] font-bold text-amber-300 hover:underline">
-                        Mostrar / Esconder
-                    </button>
-                </div>
-                <div id="boxGuiaComoInserirRoturas" class="text-xs text-gray-200 space-y-2 pt-2 border-t border-amber-500/20 leading-relaxed">
-                    <p><strong class="text-white">1. Escolher ou criar a semana:</strong> Seleciona no topo a semana pretendida (ex.: <code>WK42</code>, <code>WK43</code>) ou clica em <strong>+ Nova Semana</strong> para criar uma nova (ex.: <code>WK44</code>).</p>
-                    <p><strong class="text-white">2. Inserir os dados:</strong> Clica em <strong>Colar Ficheiro da Semana</strong>, cola os dados copiados da tabela/folha (ou clica em <strong>Excel/CSV</strong> para carregar o ficheiro) e clica em <strong>Gravar na Semana</strong>.</p>
-                    <p><strong class="text-white">3. Leitura rápida pela equipa:</strong> A equipa pode alternar entre <strong>Cobertura Crítica</strong>, <strong>Rotura Total</strong>, <strong>Falta de Referências</strong> e <strong>Stock Parado</strong>, filtrar por área ou pesquisar por artigo/DIMONI sem alterar os dados da semana.</p>
-                </div>
-            </div>
-
-
-            <div class="bg-szgray border border-gray-800 rounded-2xl p-3.5 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="btrViewBtn-critica" onclick="mudarVistaDsBtr('critica')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-red-500 text-white shadow transition">
-                        🔥 Cobertura Crítica (&le; 4 sem.) <span id="btrBadgeCritica" class="ml-1 font-mono bg-black/30 px-1.5 py-0.5 rounded">0</span>
+                    <button type="button" onclick="sincronizarTodosPdfsAgora(true)" class="bg-szorange/20 hover:bg-szorange text-szorange hover:text-black border border-szorange/40 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fas fa-sync-alt"></i> Sincronizar
                     </button>
-                    <button type="button" id="btrViewBtn-rotura" onclick="mudarVistaDsBtr('rotura')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/60 text-red-300 border border-red-500/40 hover:bg-red-500/20 transition">
-                        🚨 Rotura Total (Stock 0) <span id="btrBadgeRotura" class="ml-1 font-mono bg-black/40 px-1.5 py-0.5 rounded">0</span>
+                    <button type="button" onclick="document.getElementById('fileReposicaoLojaDirect').click()" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow-lg flex items-center gap-1.5">
+                        <i class="fas fa-file-pdf"></i> Colocar PDF Manhã
                     </button>
-                    <button type="button" id="btrViewBtn-refs" onclick="mudarVistaDsBtr('refs')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/60 text-amber-300 border border-amber-500/40 hover:bg-amber-500/20 transition">
-                        📉 Falta de Referências <span id="btrBadgeRefs" class="ml-1 font-mono bg-black/40 px-1.5 py-0.5 rounded">0</span>
+                    <input type="file" id="fileReposicaoLojaDirect" accept=".pdf,image/*" class="hidden" onchange="carregarPdfReposicaoRapido(event)">
+                    <button type="button" onclick="limparDados('reposicaoLoja')" class="admin-only-btn bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 font-bold text-xs px-3 py-2 rounded-xl transition" title="Limpar PDF de Reposição Diária">
+                        <i class="fas fa-trash-alt"></i>
                     </button>
-                    <button type="button" id="btrViewBtn-parado" onclick="mudarVistaDsBtr('parado')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-black/60 text-sky-300 border border-sky-500/40 hover:bg-sky-500/20 transition">
-                        🧊 Stock Parado (0 Vendas) <span id="btrBadgeParado" class="ml-1 font-mono bg-black/40 px-1.5 py-0.5 rounded">0</span>
-                    </button>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-gray-800/80">
-                    <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
-                        <div class="relative flex-1 max-w-xs">
-                            <i class="fas fa-search text-gray-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="btrPesquisaInput" oninput="renderizarDsBtrRoturas()" placeholder="Procurar área, género, artigo, DIMONI..." class="w-full bg-black text-white text-xs border border-gray-700 rounded-xl pl-8 pr-3 py-2 focus:border-szorange focus:outline-none">
-                        </div>
-                        <select id="btrFiltroAreaSelect" onchange="renderizarDsBtrRoturas()" class="bg-black text-white text-xs font-bold border border-gray-700 rounded-xl px-3 py-2 focus:border-szorange focus:outline-none">
-                            <option value="TODAS">Todas as Áreas</option>
-                            <option value="Footwear">Footwear</option>
-                            <option value="Apparel">Apparel</option>
-                            <option value="Accessories & Equipment">Accessories &amp; Equipment</option>
-                        </select>
-                        <select id="btrFiltroUrgenciaSelect" onchange="renderizarDsBtrRoturas()" class="bg-black text-amber-300 text-xs font-bold border border-gray-700 rounded-xl px-3 py-2 focus:border-szorange focus:outline-none">
-                            <option value="4">Cobertura &le; 4 semanas</option>
-                            <option value="2">Só Urgentes (&lt; 2 semanas)</option>
-                            <option value="6">Cobertura &le; 6 semanas</option>
-                        </select>
-                    </div>
-                    <span id="btrResumoFiltradoLabel" class="text-xs font-mono font-bold text-emerald-300">0 linha(s)</span>
                 </div>
             </div>
 
-            <div class="bg-szgray border border-gray-800 rounded-2xl shadow-xl overflow-hidden">
-                <div class="sd-scroll-x max-h-[68vh]">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead class="bg-black text-gray-400 uppercase sticky top-0 z-10">
-                            <tr>
-                                <th class="py-3 px-3">Área / Género</th>
-                                <th class="py-3 px-3">Nome do Artigo &amp; DIMONI</th>
-                                <th class="py-3 px-3 text-right">Vendas (€)</th>
-                                <th class="py-3 px-3 text-right">Stock (Un.)</th>
-                                <th class="py-3 px-3 text-right">Cobertura</th>
-                                <th class="py-3 px-3 text-right">Refs. (Atual / Ideal)</th>
-                                <th class="py-3 px-3 text-center">Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody id="btrTabelaBody" class="divide-y divide-gray-800/80"></tbody>
-                    </table>
-                </div>
+            <div class="bg-szgray px-4 py-2.5 rounded-xl border border-szorange/60 text-xs sm:text-sm text-white shadow-lg mb-6 flex flex-wrap items-center justify-between gap-2">
+                <div><i class="fas fa-barcode mr-2 text-szorange"></i> <strong>Clica em qualquer artigo</strong> na folha para abrir o código de barras e picar.</div>
+                <span class="text-xs text-gray-400" id="reposicaoAtualizadoEmLbl">A aguardar PDF da manhã</span>
             </div>
 
-            <!-- Elementos ocultos de compatibilidade -->
-            <div id="roturasAtualizadoBadge" class="hidden"></div>
-            <div id="roturasResumoBar" class="hidden"></div>
-            <div id="roturasTabelaWrapper" class="hidden"></div>
-            <div id="roturasEmptyState" class="hidden"></div>
-            <input type="text" id="roturasLinkVendasInput" class="hidden">
-            <input type="text" id="roturasPesquisaInput" class="hidden">
-            <select id="roturasLimiteStockSelect" class="hidden"><option value="0" selected>0</option></select>
-            <select id="roturasMinVendasSelect" class="hidden"><option value="1" selected>1</option></select>
-            <div id="tbodyRoturasDimoniStock" class="hidden"></div>
-            <div id="roturasResumoLinhaLabel" class="hidden"></div>
-            <div id="roturasKpiEmRotura" class="hidden">0</div>
-            <div id="roturasKpiVendasRotura" class="hidden">0</div>
-            <div id="roturasKpiSelecionados" class="hidden">0</div>
-            <div id="roturasKpiTotalAnalisados" class="hidden">0</div>
-            <div id="gridArtigosRoturas" class="hidden"></div>
-            <select id="roturasOrdenarSelect" class="hidden"><option value="STOCK_ASC">Stock</option></select>
+            <div id="reposicaoLoja-empty" class="text-center py-16 px-6 bg-szgray rounded-2xl border border-gray-700 space-y-4">
+                <i class="fas fa-file-pdf text-6xl text-szorange/50 mb-2"></i>
+                <p class="text-xl font-bold text-gray-200">Ainda não foi colocado o PDF de Reposição Diária.</p>
+                <p class="text-sm text-gray-400 max-w-lg mx-auto">Coloca aqui de manhã o PDF com os artigos vendidos ontem para a equipa repor e picar.</p>
+                <button type="button" onclick="document.getElementById('fileReposicaoLojaDirect').click()" class="bg-szorange hover:bg-white text-black font-extrabold px-5 py-2.5 rounded-xl text-sm transition shadow-lg">
+                    <i class="fas fa-file-pdf mr-1.5"></i> Escolher PDF de Reposição
+                </button>
+            </div>
+
+            <div id="reposicaoLoja-views" class="hidden flex flex-col items-center space-y-8 pb-12"></div>
         </div>
 
         <!-- Tab Chat Loja (Estilo WhatsApp — Loja & Gestão como Admins, Toda a Equipa Participa) -->
@@ -4405,6 +4317,7 @@
 
         let globalPaginasTop20 = [];
         let globalPaginasInfoSemanal = [];
+        let globalPaginasReposicaoLoja = [];
         let globalPaginasBriefing = [];
         let globalSalesforce = { tipo: '', headers: [], rows: [], paginas: [], sheetUrl: '', csvUrl: '' };
         let globalSprays = { tipo: '', headers: [], rows: [], paginas: [], sheetUrl: '', editUrl: '', cleanViewUrl: '', modoLimpo: false };
@@ -5805,13 +5718,35 @@
         function gerarTextoResumoFecho(registoId) {
             let f = null;
             if (registoId !== undefined && registoId !== null) {
-                f = (globalFechosCaixa || []).find(x => x.id === registoId) || null;
+                f = (globalFechosCaixa || []).find(function(x) { return x.id === registoId; }) || null;
             }
             const dataVal = f ? f.data : (document.getElementById('fechoDataInput')?.value || new Date().toISOString().split('T')[0]);
             const hojeStr = typeof formatarDataPT === 'function' ? formatarDataPT(dataVal) : dataVal;
-            const kpisAuto = obterKpisDoDiaParaFecho(dataVal);
+            const kpisAuto = typeof obterKpisDoDiaParaFecho === 'function' ? obterKpisDoDiaParaFecho(dataVal) : { socios: 0, sprays: 0, onlineQtd: 0, onlineEuro: 0 };
 
-            const vendas = Number(globalVendasDia?.atual || 0);
+            const parseVal = function(v) {
+                if (v === '' || v === undefined || v === null) return NaN;
+                const txt = String(v).replace(/[€\s]/g, '').replace(/\.(?=\d{3}(?:[,\.]|$))/g, '').replace(',', '.');
+                const num = parseFloat(txt);
+                return Number.isFinite(num) ? num : NaN;
+            };
+
+            const caixaVal = parseVal(f ? f.totalEuro : document.getElementById('fechoTotalEuroInput')?.value);
+            const diaVal = parseVal(globalVendasDia && globalVendasDia.atual);
+            const parciais = Array.isArray(globalVendasDia && globalVendasDia.parciais) ? globalVendasDia.parciais : [];
+            const ultimaParcialVal = parciais.length > 0 ? parseVal(parciais[parciais.length - 1].valor) : NaN;
+
+            let vendas = 0;
+            if (!isNaN(caixaVal) && caixaVal > 0) {
+                vendas = caixaVal;
+            } else if (!isNaN(diaVal) && diaVal > 0) {
+                vendas = diaVal;
+            } else if (!isNaN(ultimaParcialVal) && ultimaParcialVal > 0) {
+                vendas = ultimaParcialVal;
+            } else if (!isNaN(caixaVal)) {
+                vendas = caixaVal;
+            }
+
             const obj = Number(globalVendasDia?.objetivo || 0);
             const pct = obj > 0 ? ((vendas / obj) * 100).toFixed(1) : '0.0';
 
@@ -5820,51 +5755,40 @@
             const onlineQtdRaw = f ? f.onlineQtd : document.getElementById('fechoOnlineQtdInput')?.value;
             const onlineEuroRaw = f ? f.onlineEuro : document.getElementById('fechoOnlineEuroInput')?.value;
 
-            const socios = (sociosRaw !== '' && sociosRaw !== undefined && sociosRaw !== null) ? Number(sociosRaw) : kpisAuto.socios;
-            const sprays = (spraysRaw !== '' && spraysRaw !== undefined && spraysRaw !== null) ? Number(spraysRaw) : kpisAuto.sprays;
-            const onlineQtd = (onlineQtdRaw !== '' && onlineQtdRaw !== undefined && onlineQtdRaw !== null) ? Number(onlineQtdRaw) : kpisAuto.onlineQtd;
-            const onlineEuro = (onlineEuroRaw !== '' && onlineEuroRaw !== undefined && onlineEuroRaw !== null) ? Number(onlineEuroRaw) : kpisAuto.onlineEuro;
+            const socios = (sociosRaw !== '' && sociosRaw !== undefined && sociosRaw !== null) ? Number(sociosRaw) : Number(kpisAuto.socios || 0);
+            const sprays = (spraysRaw !== '' && spraysRaw !== undefined && spraysRaw !== null) ? Number(spraysRaw) : Number(kpisAuto.sprays || 0);
+            const onlineQtd = (onlineQtdRaw !== '' && onlineQtdRaw !== undefined && onlineQtdRaw !== null) ? Number(onlineQtdRaw) : Number(kpisAuto.onlineQtd || 0);
+            const onlineEuro = (onlineEuroRaw !== '' && onlineEuroRaw !== undefined && onlineEuroRaw !== null) ? Number(onlineEuroRaw) : Number(kpisAuto.onlineEuro || 0);
 
-            const totalCaixa = f ? f.totalEuro : document.getElementById('fechoTotalEuroInput')?.value;
-            const dif = f ? f.diferenca : document.getElementById('fechoDiferencaInput')?.value;
+            const difParsed = parseVal(f ? f.diferenca : document.getElementById('fechoDiferencaInput')?.value);
+            const difNum = !isNaN(difParsed) ? difParsed : 0;
             const paletes = f ? (f.volumes || '') : (document.getElementById('fechoVolumesInput')?.value || '').trim();
             const notas = f ? (f.notas || '') : (document.getElementById('fechoNotasInput')?.value || '').trim();
-            const autor = f ? f.autor : (perfilAtual ? perfilAtual.nome : 'Equipa');
+            const autor = f ? (f.autor || 'Equipa') : (perfilAtual ? perfilAtual.nome : 'Equipa');
+            const tipo = f ? (f.tipo || 'Fecho de Caixa') : (document.getElementById('fechoTipoSelect')?.value || 'Fecho de Caixa');
 
-            const fmtEuro = (v) => Number(v || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const linhaOnline = onlineEuro > 0
-                ? `🌐 Online: *${onlineQtd} un.* (€${fmtEuro(onlineEuro)})`
-                : `🌐 Online: *${onlineQtd} un.*`;
+            const fmtEuro = function(v) { return Number(v || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 
-            let linhaDif = '';
-            if (dif !== '' && dif !== undefined && dif !== null && !isNaN(Number(dif))) {
-                const nDif = Number(dif);
-                const sinal = nDif > 0 ? '+' : '';
-                linhaDif = nDif === 0 ? '⚖️ Diferença Caixa: *€0,00 (Certo)*' : `⚖️ Diferença Caixa: *${sinal}€${fmtEuro(nDif)}*`;
-            }
-
-            return [
-                '📊 *FECHO DE LOJA — PORTO VALONGO*',
-                `📅 Data: *${hojeStr}*`,
-                '━━━━━━━━━━━━━━━━━━━━',
-                `💶 Vendas Dia: *€${fmtEuro(vendas)}* / €${fmtEuro(obj)} (*${pct}%*)`,
-                (totalCaixa !== '' && totalCaixa !== undefined && totalCaixa !== null && !isNaN(Number(totalCaixa))) ? `🧾 Total Faturado Caixa: *€${fmtEuro(totalCaixa)}*` : '',
-                linhaDif,
-                '━━━━━━━━━━━━━━━━━━━━',
-                `🧴 Sprays: *${sprays}*  |  🪪 Sócios: *${socios}*`,
-                linhaOnline,
-                paletes ? `🚚 Paletes dia seguinte: *${paletes}*` : '',
-                notas ? `📝 Notas: ${notas}` : '',
-                `👤 Fecho por: *${autor}*`
-            ].filter(Boolean).join('\n');
+            const linhas = [
+                '📋 *RESUMO ' + tipo.toUpperCase() + ' — ' + hojeStr + '*',
+                '💶 *Vendas:* €' + fmtEuro(vendas) + (obj > 0 ? ' (Obj: €' + fmtEuro(obj) + ' • ' + pct + '%)' : ''),
+                '⚖️ *Diferença de Caixa:* ' + (difNum === 0 ? '€0,00 (Sem diferença)' : (difNum > 0 ? '+' : '') + '€' + fmtEuro(difNum)),
+                '🧴 *Sprays:* ' + sprays + ' | 🪪 *Sócios:* ' + socios + ' | 🌐 *Online:* ' + onlineQtd + ' (€' + fmtEuro(onlineEuro) + ')'
+            ];
+            if (paletes) linhas.push('📦 *Paletes Dia Seguinte:* ' + paletes);
+            if (notas) linhas.push('📝 *Notas:* ' + notas);
+            linhas.push('👤 *Fechado por:* ' + autor);
+            return linhas.join('\n');
         }
 
         function copiarResumoFechoWhatsApp(registoId) {
             const texto = gerarTextoResumoFecho(registoId);
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(texto).then(() => {
-                    alert('Resumo de fecho copiado! Podes colar no Chat Loja ou no WhatsApp com a formatação certinha.');
-                }).catch(() => prompt('Copia o resumo do fecho:', texto));
+                navigator.clipboard.writeText(texto).then(function() {
+                    alert('Resumo do fecho copiado para a área de transferência!');
+                }).catch(function() {
+                    prompt('Copia o resumo do fecho:', texto);
+                });
             } else {
                 prompt('Copia o resumo do fecho:', texto);
             }
@@ -5872,11 +5796,21 @@
 
         function enviarResumoFechoChatLoja(registoId) {
             const texto = gerarTextoResumoFecho(registoId);
-            publicarMensagemNoChat(texto, '');
-            showTab('chatEquipa');
+            if (typeof canalChatAtual !== 'undefined') {
+                canalChatAtual = 'equipa';
+            }
+            if (typeof publicarMensagemNoChat === 'function') {
+                publicarMensagemNoChat(texto, '');
+            }
+            if (typeof enviarDadosParaGitHub === 'function') {
+                try { enviarDadosParaGitHub(); } catch (e) {}
+            }
+            if (typeof showTab === 'function') {
+                showTab('chatEquipa');
+            }
         }
 
-                function guardarRegistoFechoCaixa() {
+        function guardarRegistoFechoCaixa() {
             try {
                 const inpData = document.getElementById('fechoDataInput');
                 const dataVal = (inpData && inpData.value) ? inpData.value : new Date().toISOString().split('T')[0];
@@ -9932,7 +9866,12 @@ function apagarRegistoFechoCaixa(id) {
                 updatedAt: Date.now()
             };
 
-            try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch (e) {}
+            try {
+                localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas));
+            } catch (e) {
+                ['storeDashInfoSemanalV213', 'storeDashTop20V213', 'storeDashBriefingV213', 'storeDashReposicaoLojaV213'].forEach(k => { try { localStorage.removeItem(k); } catch(e2) {} });
+                try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch(e3) {}
+            }
             enviarDadosParaGitHub();
             registarNotificacao(`Atualizou a Análise de Vendas (${parsed.semana})`, 'analiseVendas');
 
@@ -9964,7 +9903,12 @@ function apagarRegistoFechoCaixa(id) {
         function selecionarSemanaAnaliseVendas(sem) {
             if (!globalAnaliseVendas.semanas || !globalAnaliseVendas.semanas[sem]) return;
             globalAnaliseVendas.semanaAtiva = sem;
-            try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch (e) {}
+            try {
+                localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas));
+            } catch (e) {
+                ['storeDashInfoSemanalV213', 'storeDashTop20V213', 'storeDashBriefingV213', 'storeDashReposicaoLojaV213'].forEach(k => { try { localStorage.removeItem(k); } catch(e2) {} });
+                try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch(e3) {}
+            }
             renderizarAnaliseVendas();
         }
 
@@ -9986,7 +9930,12 @@ function apagarRegistoFechoCaixa(id) {
             delete globalAnaliseVendas.semanas[sem];
             const restantes = Object.keys(globalAnaliseVendas.semanas);
             globalAnaliseVendas.semanaAtiva = restantes.length ? restantes[restantes.length - 1] : '';
-            try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch (e) {}
+            try {
+                localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas));
+            } catch (e) {
+                ['storeDashInfoSemanalV213', 'storeDashTop20V213', 'storeDashBriefingV213', 'storeDashReposicaoLojaV213'].forEach(k => { try { localStorage.removeItem(k); } catch(e2) {} });
+                try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch(e3) {}
+            }
             enviarDadosParaGitHub();
             renderizarAnaliseVendas();
         }
@@ -9995,7 +9944,12 @@ function apagarRegistoFechoCaixa(id) {
             if (!isGestorEquipaAutorizado()) return;
             if (!confirm('Limpar todas as semanas da Análise de Vendas?')) return;
             globalAnaliseVendas = { ano: '2026', lojaDestaque: 'Porto Valongo', semanaAtiva: '', semanas: {} };
-            try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch (e) {}
+            try {
+                localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas));
+            } catch (e) {
+                ['storeDashInfoSemanalV213', 'storeDashTop20V213', 'storeDashBriefingV213', 'storeDashReposicaoLojaV213'].forEach(k => { try { localStorage.removeItem(k); } catch(e2) {} });
+                try { localStorage.setItem('storeDashAnaliseVendasV213', JSON.stringify(globalAnaliseVendas)); } catch(e3) {}
+            }
             enviarDadosParaGitHub();
             renderizarAnaliseVendas();
         }
@@ -11898,6 +11852,10 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                         try { localStorage.setItem('storeDashBriefingV213', JSON.stringify(globalPaginasBriefing)); } catch (e) {}
                         renderizarBriefingSheet();
                         renderizarEspelhoPDF('briefing');
+                    } else if (tipo === 'reposicaoLoja') {
+                        globalPaginasReposicaoLoja = parsed.paginas;
+                        try { localStorage.setItem('storeDashReposicaoLojaV213', JSON.stringify(globalPaginasReposicaoLoja)); } catch (e) {}
+                        renderizarReposicaoLoja();
                     } else if (tipo === 'top20') {
                         globalPaginasTop20 = parsed.paginas;
                         try { localStorage.setItem('storeDashTop20V213', JSON.stringify(globalPaginasTop20)); } catch (e) {}
@@ -12601,6 +12559,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                 await enviarDadosParaGitHub(false);
                 if (globalPaginasBriefing.length > 0) enviarPdfParaGitHub('briefing', globalPaginasBriefing);
                 if (globalPaginasTop20.length > 0) enviarPdfParaGitHub('top20', globalPaginasTop20);
+                if (globalPaginasReposicaoLoja.length > 0) enviarPdfParaGitHub('reposicaoLoja', globalPaginasReposicaoLoja);
                 if (globalPaginasInfoSemanal.length > 0) enviarPdfParaGitHub('infoSemanal', globalPaginasInfoSemanal);
                 alert('Ligado à Base de Dados da Equipa com sucesso! ID: ' + gistId.slice(0, 8) + '... | Tarefas: ' + globalTarefas.length + ' | Campanhas: ' + globalCampanhas.length);
             } catch (e) {
@@ -12848,6 +12807,9 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             const guardadoTop20 = localStorage.getItem('storeDashTop20V213');
             if(guardadoTop20) { try { globalPaginasTop20 = JSON.parse(guardadoTop20); renderizarEspelhoPDF('top20'); } catch(e) {} }
 
+            const guardadoRep = localStorage.getItem('storeDashReposicaoLojaV213');
+            if(guardadoRep) { try { globalPaginasReposicaoLoja = JSON.parse(guardadoRep); renderizarReposicaoLoja(); } catch(e) {} }
+
             const guardadoInfo = localStorage.getItem('storeDashInfoSemanalV213');
             if(guardadoInfo) { try { globalPaginasInfoSemanal = JSON.parse(guardadoInfo); renderizarEspelhoPDF('infoSemanal'); } catch(e) {} }
             const guardadoPdfStamps = localStorage.getItem('storeDashPdfStampsV213');
@@ -13069,6 +13031,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                 iniciarLoopSincronizacaoCloud();
                 puxarDadosDoGitHub(true).then(() => {
                     if (globalPaginasTop20.length === 0) puxarPdfDoGitHub('top20', 0, false);
+                    if (globalPaginasReposicaoLoja.length === 0) puxarPdfDoGitHub('reposicaoLoja', 0, false);
                     if (globalPaginasInfoSemanal.length === 0) puxarPdfDoGitHub('infoSemanal', 0, false);
                     if (globalPaginasBriefing.length === 0) puxarPdfDoGitHub('briefing', 0, false);
                 });
@@ -13213,6 +13176,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             briefing: 'Briefing Diário',
             tarefas: 'Tarefas da Loja',
             top20: 'Top 20',
+            reposicaoLoja: 'Reposição Diária',
             infoSemanal: 'Info Semanal',
             promocoes: 'Promoções & Campanhas',
             salesforce: 'Salesforce',
@@ -14266,12 +14230,12 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             ferias2027: { id: 'ferias2027', nomeMenu: 'Férias 2027', nomeCurto: 'Férias 2027', icon: 'fa-umbrella-beach', colorMenu: 'text-teal-400', borderHover: 'hover:border-teal-400', liveBadgeId: 'badgeFeriasLive' },
             fechoCaixa: { id: 'fechoCaixa', nomeMenu: 'Fecho & Ocorrências', nomeCurto: 'Fecho Caixa', icon: 'fa-cash-register', colorMenu: 'text-emerald-400', borderHover: 'hover:border-emerald-400' },
             analiseVendas: { id: 'analiseVendas', nomeMenu: 'Análise de Vendas', nomeCurto: 'Análise Vendas', icon: 'fa-chart-bar', colorMenu: 'text-sky-400', borderHover: 'hover:border-sky-400' },
-            roturasStock: { id: 'roturasStock', nomeMenu: 'Roturas & Pedidos', nomeCurto: 'Roturas Stock', icon: 'fa-boxes', colorMenu: 'text-red-400', borderHover: 'hover:border-red-400' },
+            reposicaoLoja: { id: 'reposicaoLoja', nomeMenu: 'Reposição Diária', nomeCurto: 'Reposição Diária', icon: 'fa-dolly', colorMenu: 'text-szorange', borderHover: 'hover:border-szorange' },
             linksUteis: { id: 'linksUteis', nomeMenu: 'Links Úteis', nomeCurto: 'Links Úteis', icon: 'fa-link', colorMenu: 'text-cyan-400', borderHover: 'hover:border-cyan-400' },
             sugestoes: { id: 'sugestoes', nomeMenu: 'Sugestões de Melhoria', nomeCurto: 'Sugestões', icon: 'fa-lightbulb', colorMenu: 'text-purple-400', borderHover: 'hover:border-purple-400', countBadgeId: 'badgeSugestoes', countBadgeClass: 'bg-purple-600' }
         };
 
-        const ORDEM_SEPARADORES_PADRAO = ['chatEquipa', 'horario', 'briefing', 'tarefas', 'top20', 'infoSemanal', 'promocoes', 'salesforce', 'sprays', 'analiseVendas', 'roturasStock', 'ferias2027', 'fechoCaixa', 'linksUteis', 'sugestoes'];
+        const ORDEM_SEPARADORES_PADRAO = ['chatEquipa', 'horario', 'briefing', 'tarefas', 'top20', 'infoSemanal', 'promocoes', 'salesforce', 'sprays', 'analiseVendas', 'reposicaoLoja', 'ferias2027', 'fechoCaixa', 'linksUteis', 'sugestoes'];
         let globalOrdemSeparadores = [...ORDEM_SEPARADORES_PADRAO];
         let modoOrdenarSidebarAtivo = false;
 
@@ -17179,10 +17143,69 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             }
         }
 
+        
+async function carregarPdfReposicaoRapido(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  try {
+    const lbl = document.getElementById('reposicaoAtualizadoEmLbl');
+    if (lbl) lbl.innerText = 'A processar PDF da manhã...';
+    const paginas = await gerarPaginasPDFOuImagem(file);
+    globalPaginasReposicaoLoja = paginas;
+    try { localStorage.setItem('storeDashReposicaoLojaV213', JSON.stringify(paginas)); } catch (e) {}
+    if (typeof enviarPdfParaGitHub === 'function') {
+      await enviarPdfParaGitHub('reposicaoLoja', paginas);
+    }
+    if (typeof registarNotificacao === 'function') {
+      registarNotificacao('Colocou o PDF de Reposição Diária (vendidos ontem)', 'reposicaoLoja');
+    }
+    renderizarReposicaoLoja();
+    showTab('reposicaoLoja');
+  } catch (e) {
+    alert('Erro ao carregar PDF de Reposição Diária: ' + (e && e.message ? e.message : e));
+  } finally {
+    if (event.target) event.target.value = '';
+  }
+}
+
+function renderizarReposicaoLoja() {
+  const emptyEl = document.getElementById('reposicaoLoja-empty');
+  const viewsEl = document.getElementById('reposicaoLoja-views');
+  const lbl = document.getElementById('reposicaoAtualizadoEmLbl');
+  const badge = document.getElementById('reposicaoDataBadge');
+  if (badge) {
+    const ontem = new Date();
+    ontem.setDate(ontem.getDate() - 1);
+    badge.innerText = 'Vendidos Ontem (' + ontem.toLocaleDateString('pt-PT') + ')';
+  }
+  if (!Array.isArray(globalPaginasReposicaoLoja) || globalPaginasReposicaoLoja.length === 0) {
+    if (emptyEl) emptyEl.classList.remove('hidden');
+    if (viewsEl) { viewsEl.classList.add('hidden'); viewsEl.innerHTML = ''; }
+    if (lbl) lbl.innerText = 'A aguardar PDF da manhã';
+    return;
+  }
+  if (emptyEl) emptyEl.classList.add('hidden');
+  if (viewsEl) {
+    viewsEl.classList.remove('hidden');
+    viewsEl.innerHTML = '';
+    globalPaginasReposicaoLoja.forEach((pag, pIdx) => {
+      let hotspotsHtml = '';
+      (pag.hotspots || []).forEach((spot, sIdx) => {
+        hotspotsHtml += '<div class="pdf-hotspot" style="left: ' + spot.leftPct + '%; top: ' + spot.topPct + '%; width: ' + spot.widthPct + '%; height: ' + spot.heightPct + '%;" onclick="abrirModalSpot(\'reposicaoLoja\', ' + pIdx + ', ' + sIdx + ')" title="Clica para picar código de barras (' + spot.ref + ')"></div>';
+      });
+      viewsEl.innerHTML += '<div class="relative bg-white rounded-xl shadow-2xl overflow-hidden max-w-5xl w-full border-4 border-gray-800"><img src="' + pag.imgPagina + '" alt="Página ' + pag.pageNum + '" class="w-full h-auto block select-none">' + hotspotsHtml + '</div>';
+    });
+  }
+  if (lbl) {
+    lbl.innerText = globalPaginasReposicaoLoja.length + ' pág. carregada(s) • Pronto a picar';
+  }
+}
+
         function renderizarEspelhoPDF(tipo) {
             let paginas = [];
             if (tipo === 'briefing') paginas = globalPaginasBriefing;
             else if (tipo === 'top20') paginas = globalPaginasTop20;
+            else if (tipo === 'reposicaoLoja') { renderizarReposicaoLoja(); return; }
             else paginas = globalPaginasInfoSemanal;
 
             if(paginas.length === 0) return;
@@ -17341,6 +17364,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             let paginas = [];
             if (tipo === 'briefing') paginas = globalPaginasBriefing;
             else if (tipo === 'top20') paginas = globalPaginasTop20;
+            else if (tipo === 'reposicaoLoja') paginas = globalPaginasReposicaoLoja;
             else if (tipo === 'salesforce') paginas = globalSalesforce.paginas;
             else if (tipo === 'sprays') paginas = globalSprays.paginas;
             else if (tipo === 'ferias2027') paginas = globalFerias2027.paginas;
