@@ -86,7 +86,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>StoreDash - Versão v247.0 (ISRG)</title>
+    <title>StoreDash - Versão v249.0 (ISRG)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -593,7 +593,7 @@
         <div class="p-5 text-center border-b border-gray-800 flex items-center justify-between md:justify-center">
             <div>
                 <h1 class="text-2xl md:text-3xl font-bold text-white tracking-wider">Store<span class="text-szorange">Dash</span></h1>
-                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v247.0</span></p>
+                <p class="text-[11px] text-gray-500 mt-0.5">ISRG Store Operations • <span class="text-emerald-400 font-bold">v249.0</span></p>
             </div>
             <button onclick="fecharMenuMobile()" class="md:hidden text-gray-400 hover:text-white text-2xl p-1">
                 <i class="fas fa-times"></i>
@@ -1255,7 +1255,7 @@
                 <!-- Botão Limpar Cache / Atualizar Versão (Desktop) -->
                 <button onclick="forcarAtualizacaoApp()" class="hidden sm:flex bg-szgray hover:bg-gray-700 border border-gray-700 text-gray-300 hover:text-white px-2.5 py-2 rounded-xl text-[11px] font-bold transition items-center gap-1" title="Atualizar versão">
                     <i class="fas fa-redo-alt text-szorange"></i>
-                    <span class="hidden md:inline">v247.0</span>
+                    <span class="hidden md:inline">v249.0</span>
                 </button>
 
                 <!-- Indicador Estado Nuvem GitHub -->
@@ -2629,7 +2629,22 @@
 
             
 <!-- Lista de Promoções & Campanhas -->
-            <div id="listaCampanhasPromocoes" class="space-y-3 pb-12"></div>
+            <div id="listaCampanhasPromocoes" class="space-y-3 pb-6"></div>
+
+            <!-- Reciclagem de Campanhas Eliminadas (Exclusivo Jorge Carvalho) -->
+            <div id="boxReciclagemCampanhasJorge" class="hidden bg-szgray/95 border-2 border-amber-500/50 rounded-2xl p-5 mb-12 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center"><i class="fas fa-trash-restore"></i></span>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Campanhas Eliminadas — Reciclagem Exclusiva (Jorge Carvalho)</h3>
+                            <p class="text-[11px] text-gray-400">Só tu tens acesso a esta área. Podes reativar qualquer campanha eliminada ou apagá-la definitivamente.</p>
+                        </div>
+                    </div>
+                    <span id="badgeCountReciclagemCampanhas" class="bg-amber-500 text-black text-xs font-black px-2.5 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="listaReciclagemCampanhasJorge" class="space-y-2"></div>
+            </div>
         </div>
 
         <!-- Tab Salesforce (Live Google Sheets + Ficheiros) -->
@@ -3539,195 +3554,11 @@
             <div id="gridLinksUteis" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-12"></div>
         </div>
 
-        <!-- Tab Análise de Vendas & Benchmarking Regional (Exclusivo Jorge & Filipe editam; Equipa só leitura) -->
-        <div id="analiseVendas" class="tab-content max-w-[1600px] w-full mx-auto space-y-5 pb-12">
-            <!-- Cabeçalho Executivo -->
-            <div class="bg-gradient-to-r from-[#0d3b66] via-[#134e86] to-[#0d3b66] border border-sky-400/40 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <span class="bg-sky-400/20 text-sky-200 border border-sky-300/40 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full">
-                            <i class="fas fa-lock mr-1"></i> Painel Só Leitura Equipa
-                        </span>
-                        <span id="avMetaPeriodoBadge" class="text-xs font-extrabold text-amber-300">Semana Ativa</span>
-                    </div>
-                    <h2 class="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
-                        PAINEL EXECUTIVO DE VENDAS & BENCHMARKING REGIONAL
-                    </h2>
-                    <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5" id="avSubtituloStore">Sport Zone Porto Valongo • Visão Geral de Performance, Margem e Benchmarking de Categorias</p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="puxarDadosDoGitHub(true)" class="bg-white/15 hover:bg-white text-white hover:text-black border border-white/25 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
-                        <i class="fas fa-sync-alt"></i> Atualizar
-                    </button>
-                    <button type="button" id="btnTogglePainelColarAnaliseVendas" onclick="document.getElementById('boxColarAnaliseVendasAdmin').classList.toggle('hidden')" class="hidden bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-lg flex items-center gap-1.5">
-                        <i class="fas fa-paste"></i> Colar / Importar Dados (Gestão)
-                    </button>
-                </div>
-            </div>
-
-            <!-- Painel de Colagem / Importação (Exclusivo Jorge Carvalho & Filipe Moreira) -->
-            <div id="boxColarAnaliseVendasAdmin" class="hidden bg-szgray border-2 border-szorange rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-szorange flex items-center gap-2">
-                            <i class="fas fa-file-excel"></i> Importar / Colar Análise de Vendas (Jorge & Filipe)
-                        </h3>
-                        <p class="text-xs text-gray-300 mt-0.5">Seleciona a folha toda no Excel/Sheets (<kbd class="bg-black px-1.5 py-0.5 rounded text-szorange">Ctrl+A</kbd> &rarr; <kbd class="bg-black px-1.5 py-0.5 rounded text-szorange">Ctrl+C</kbd>) e cola abaixo, ou carrega o ficheiro Excel/CSV.</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="document.getElementById('fileAnaliseVendasInput').click()" class="bg-emerald-500 hover:bg-white text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition shadow">
-                            <i class="fas fa-file-upload mr-1"></i> Ficheiro Excel / CSV
-                        </button>
-                        <input type="file" id="fileAnaliseVendasInput" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden" onchange="importarFicheiroAnaliseVendas(event)">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-[11px] text-gray-400 font-bold uppercase mb-1">Ano de Análise</label>
-                        <input type="text" id="avInputAno" value="2026" placeholder="Ex: 2026" class="w-full bg-black text-white font-bold text-sm border border-gray-700 rounded-xl px-3.5 py-2.5 focus:border-szorange focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] text-gray-400 font-bold uppercase mb-1">Semana Ativa / Período</label>
-                        <input type="text" id="avInputSemana" placeholder="Ex: Semana 41" class="w-full bg-black text-amber-300 font-extrabold text-sm border border-gray-700 rounded-xl px-3.5 py-2.5 focus:border-szorange focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] text-gray-400 font-bold uppercase mb-1">Loja em Destaque</label>
-                        <input type="text" id="avInputLojaDestaque" value="Porto Valongo" placeholder="Ex: Porto Valongo" class="w-full bg-black text-sky-300 font-bold text-sm border border-gray-700 rounded-xl px-3.5 py-2.5 focus:border-szorange focus:outline-none">
-                    </div>
-                </div>
-
-                <textarea id="avTextareaColarDados" rows="7" placeholder="Cola aqui os dados copiados da tua folha de Análise de Vendas & Benchmarking Regional..." class="w-full bg-black text-white border border-szorange/50 rounded-xl p-3.5 text-xs font-mono focus:border-szorange focus:outline-none"></textarea>
-
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="limparAnaliseVendasAdmin()" class="text-xs font-bold text-red-400 hover:text-red-300">
-                        <i class="fas fa-trash-alt mr-1"></i> Limpar Painel
-                    </button>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="document.getElementById('boxColarAnaliseVendasAdmin').classList.add('hidden')" class="bg-szlightgray hover:bg-gray-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
-                            Fechar
-                        </button>
-                        <button type="button" onclick="processarDadosColadosAnaliseVendas()" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-5 py-2.5 rounded-xl transition shadow-lg">
-                            <i class="fas fa-check mr-1"></i> Processar & Publicar para Equipa
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Barra de Seleção de Semana + Ordenação e Filtros -->
-            
-            <!-- GUIA PRÁTICO PARA INSERIR DADOS (PARA QUANDO FORES DE FÉRIAS) -->
-            <div class="bg-sky-500/10 border border-sky-400/40 rounded-2xl p-4 sm:p-5 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirAV').classList.toggle('hidden')" class="text-xs sm:text-sm font-black text-sky-300 hover:text-white flex items-center gap-2 text-left">
-                        <i class="fas fa-book-open text-szorange"></i>
-                        <span>Nota / Guia: Como inserir ou atualizar a Análise de Vendas (ex.: quando fores de férias)</span>
-                    </button>
-                    <button type="button" onclick="document.getElementById('boxGuiaComoInserirAV').classList.toggle('hidden')" class="text-[11px] font-bold text-sky-300 hover:underline">
-                        Mostrar / Esconder
-                    </button>
-                </div>
-                <div id="boxGuiaComoInserirAV" class="text-xs text-gray-200 space-y-2 pt-2 border-t border-sky-500/20 leading-relaxed">
-                    <p><strong class="text-white">1. Onde se insere:</strong> Apenas os perfis de gestão autorizados (<strong class="text-szorange">Jorge Carvalho</strong> ou <strong class="text-szorange">Filipe Moreira</strong>) veem o botão <strong>Colar / Importar Dados (Gestão)</strong>. Para a restante equipa, este painel fica em <strong>só leitura</strong>.</p>
-                    <p><strong class="text-white">2. Como copiar da folha original:</strong> Abre a folha de Análise de Vendas / Benchmarking no Excel ou Google Sheets, seleciona a tabela ou os blocos da semana pretendida, faz <strong>Ctrl+A</strong> (ou seleciona as linhas) e <strong>Ctrl+C</strong>.</p>
-                    <p><strong class="text-white">3. Como publicar sem perder o que já existe:</strong> Indica o <strong>Ano</strong> e a <strong>Semana</strong> (ex.: <code>Semana 42</code>), cola no campo de texto (ou importa o ficheiro <code>.xlsx</code> / <code>.csv</code>) e clica em <strong>Processar &amp; Publicar para Equipa</strong>. Cada semana fica guardada separadamente e sincroniza com a nuvem.</p>
-                </div>
-            </div>
-
-            <div id="avBarraFiltros" class="hidden bg-szgray/90 border border-gray-800 rounded-2xl p-3 sm:p-4 space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div class="flex flex-wrap items-center gap-2" id="avSeletorSemanasBtns"></div>
-                    <div class="relative sm:w-64">
-                        <i class="fas fa-search text-gray-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="avPesquisaLojaInput" oninput="renderizarAnaliseVendas()" placeholder="Pesquisar família / categoria..." class="w-full bg-black text-white text-xs border border-gray-700 rounded-xl pl-8 pr-3 py-2 focus:border-sky-400 focus:outline-none">
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-800/80 text-xs">
-                    <div class="flex flex-wrap items-center gap-1.5" id="avFiltrosRapidosBtns">
-                        <button type="button" onclick="mudarFiltroRapidoAV('TODAS')" id="avFiltroBtn-TODAS" class="bg-sky-500 text-black font-extrabold px-3 py-1.5 rounded-lg transition">Todas</button>
-                        <button type="button" onclick="mudarFiltroRapidoAV('TOP5')" id="avFiltroBtn-TOP5" class="bg-black/60 text-gray-300 hover:text-white border border-gray-700 font-bold px-3 py-1.5 rounded-lg transition">🏆 Top 5 Regional</button>
-                        <button type="button" onclick="mudarFiltroRapidoAV('POSITIVO')" id="avFiltroBtn-POSITIVO" class="bg-black/60 text-emerald-300 hover:text-white border border-gray-700 font-bold px-3 py-1.5 rounded-lg transition">📈 LFL Positivo</button>
-                        <button type="button" onclick="mudarFiltroRapidoAV('NEGATIVO')" id="avFiltroBtn-NEGATIVO" class="bg-black/60 text-red-300 hover:text-white border border-gray-700 font-bold px-3 py-1.5 rounded-lg transition">📉 LFL Negativo</button>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-[11px] text-gray-400 font-bold uppercase">Ordenar:</span>
-                        <select id="avOrdenarSelect" onchange="renderizarAnaliseVendas()" class="bg-black text-white text-xs font-bold border border-gray-700 rounded-lg px-2.5 py-1.5 focus:border-sky-400 focus:outline-none">
-                            <option value="ORIGINAL">Ordem da Folha</option>
-                            <option value="VENDAS_DESC">Maior Venda (€)</option>
-                            <option value="RANKING_ASC">Melhor Ranking (#1 &rarr;)</option>
-                            <option value="LFL_DESC">Maior Crescimento LFL %</option>
-                            <option value="UNID_DESC">Mais Unidades Vendidas</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4 Cartões Executivos de KPIs -->
-            <div id="avKpisGrid" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"></div>
-
-            <!-- Título Tabela Consolidada / Benchmarking -->
-            <div id="avBenchmarkHeader" class="hidden bg-gradient-to-r from-[#0d3b66]/80 via-[#154c79]/80 to-[#0d3b66]/80 border border-sky-400/30 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-white" id="avBenchmarkTitulo">Performance por Categoria / Família</h3>
-                    <p class="text-[11px] text-sky-200/80" id="avBenchmarkSub">Vendas Líquidas, Ranking Regional, Evolução Like-for-Like (LFL), Unidades e Stock</p>
-                </div>
-                <span class="text-[11px] font-mono font-bold text-sky-200 bg-black/40 px-2.5 py-1 rounded-lg" id="avContadorLinhasBadge">0 famílias</span>
-            </div>
-
-            <!-- Grelha de Categorias / Tabela Executiva -->
-            <div id="avCategoriasGrid" class="space-y-4"></div>
-
-            <!-- Estado Vazio -->
-            <div id="avEmptyState" class="text-center py-16 bg-szgray rounded-2xl border border-gray-800">
-                <i class="fas fa-chart-bar text-5xl text-sky-400/40 mb-3"></i>
-                <p class="text-base font-extrabold text-white">Ainda não foi publicada nenhuma Análise de Vendas.</p>
-                <p class="text-xs text-gray-400 mt-1 max-w-md mx-auto">O Jorge Carvalho ou o Filipe Moreira podem colar os dados da folha no botão laranja acima para toda a equipa consultar.</p>
-            </div>
-        </div>
+        
 
         
 
-        <!-- Tab Reposição Diária (PDF Manhã Vendidos Dia Anterior — Estilo Top 20 para Picar) -->
-        <div id="reposicaoLoja" class="tab-content max-w-[1600px] w-full mx-auto">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                <div>
-                    <h2 class="text-2xl sm:text-3xl font-bold flex items-center">
-                        <i class="fas fa-dolly text-szorange mr-3"></i> Reposição Diária
-                        <span id="reposicaoDataBadge" class="ml-3 bg-szorange/20 border border-szorange/50 text-szorange text-xs font-extrabold px-3 py-1 rounded-full">Vendidos Dia Anterior</span>
-                    </h2>
-                    <p class="text-gray-400 text-sm mt-1">PDF matinal dos artigos vendidos no dia anterior para repor logo de manhã e picar código de barras.</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="sincronizarTodosPdfsAgora(true)" class="bg-szorange/20 hover:bg-szorange text-szorange hover:text-black border border-szorange/40 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
-                        <i class="fas fa-sync-alt"></i> Sincronizar
-                    </button>
-                    <button type="button" onclick="document.getElementById('fileReposicaoLojaDirect').click()" class="bg-szorange hover:bg-white text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow-lg flex items-center gap-1.5">
-                        <i class="fas fa-file-pdf"></i> Colocar PDF Manhã
-                    </button>
-                    <input type="file" id="fileReposicaoLojaDirect" accept=".pdf,image/*" class="hidden" onchange="carregarPdfReposicaoRapido(event)">
-                    <button type="button" onclick="limparDados('reposicaoLoja')" class="admin-only-btn bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 font-bold text-xs px-3 py-2 rounded-xl transition" title="Limpar PDF de Reposição Diária">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="bg-szgray px-4 py-2.5 rounded-xl border border-szorange/60 text-xs sm:text-sm text-white shadow-lg mb-6 flex flex-wrap items-center justify-between gap-2">
-                <div><i class="fas fa-barcode mr-2 text-szorange"></i> <strong>Clica em qualquer artigo</strong> na folha para abrir o código de barras e picar.</div>
-                <span class="text-xs text-gray-400" id="reposicaoAtualizadoEmLbl">A aguardar PDF da manhã</span>
-            </div>
-
-            <div id="reposicaoLoja-empty" class="text-center py-16 px-6 bg-szgray rounded-2xl border border-gray-700 space-y-4">
-                <i class="fas fa-file-pdf text-6xl text-szorange/50 mb-2"></i>
-                <p class="text-xl font-bold text-gray-200">Ainda não foi colocado o PDF de Reposição Diária.</p>
-                <p class="text-sm text-gray-400 max-w-lg mx-auto">Coloca aqui de manhã o PDF com os artigos vendidos ontem para a equipa repor e picar.</p>
-                <button type="button" onclick="document.getElementById('fileReposicaoLojaDirect').click()" class="bg-szorange hover:bg-white text-black font-extrabold px-5 py-2.5 rounded-xl text-sm transition shadow-lg">
-                    <i class="fas fa-file-pdf mr-1.5"></i> Escolher PDF de Reposição
-                </button>
-            </div>
-
-            <div id="reposicaoLoja-views" class="hidden flex flex-col items-center space-y-8 pb-12"></div>
-        </div>
+        
 
         <!-- Tab Chat Loja (Estilo WhatsApp — Loja & Gestão como Admins, Toda a Equipa Participa) -->
         <div id="chatEquipa" class="tab-content max-w-[1400px] w-full mx-auto">
@@ -6392,6 +6223,7 @@ function apagarRegistoFechoCaixa(id) {
                 ferias2027Pedidos: globalFerias2027Pedidos,
                 lembretes: globalLembretes,
                 campanhas: globalCampanhas,
+                campanhasEliminadas: globalCampanhasEliminadas,
                 fechosCaixa: globalFechosCaixa,
                 rotinasPorDia: globalRotinasPorDia,
                 vendasDia: globalVendasDia,
@@ -8554,6 +8386,7 @@ function apagarRegistoFechoCaixa(id) {
         // PROMOÇÕES E CAMPANHAS (ALERTAS AUTOMÁTICOS 48H ANTES DO INÍCIO E 1 DIA ANTES DO FIM)
         // ============================
         let globalCampanhas = []; // { id, nome, dataInicio, dataFim, notas, criadoPor, concluida }
+        let globalCampanhasEliminadas = []; // Arquivo exclusivo Jorge Carvalho para reativação
         let filtroAtualCampanhas = 'TODAS';
 
         function adicionarDiasISO(dataISO, diasDelta) {
@@ -8847,11 +8680,116 @@ function apagarRegistoFechoCaixa(id) {
             renderizarCampanhasPromocoes();
         }
 
-        function apagarCampanhaPromocao(id) {
+
+        function isJorgeCarvalho() {
+            if (!perfilAtual) return false;
+            const n = String(perfilAtual.nome || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            return n === 'jorge carvalho';
+        }
+
+        function reativarCampanhaEliminadaJorge(id) {
+            if (!isJorgeCarvalho()) return alert('Apenas o Jorge Carvalho pode reativar campanhas eliminadas.');
+            const idx = (globalCampanhasEliminadas || []).findIndex(c => String(c.id) === String(id));
+            if (idx === -1) return;
+            const camp = { ...globalCampanhasEliminadas[idx] };
+            delete camp.eliminadaPor;
+            delete camp.eliminadaEm;
+            camp.updatedAt = Date.now();
+
+            globalCampanhasEliminadas.splice(idx, 1);
+            if (window.__tombs) delete window.__tombs[String(id)];
+            globalDeletedIds = (globalDeletedIds || []).filter(x => String(x) !== String(id));
+
+            globalCampanhas = [camp, ...(globalCampanhas || []).filter(c => String(c.id) !== String(id))];
             localCampanhasModifiedAt = Date.now();
+
+            try {
+                localStorage.setItem('storeDashCampanhasV213', JSON.stringify(globalCampanhas));
+                localStorage.setItem('storeDashCampanhasEliminadasV213', JSON.stringify(globalCampanhasEliminadas));
+                localStorage.setItem('storeDashTombsV213', JSON.stringify(window.__tombs || {}));
+                localStorage.setItem('storeDashDeletedIdsV213', JSON.stringify(globalDeletedIds));
+            } catch (e) {}
+
+            enviarDadosParaGitHub();
+            renderizarCampanhasPromocoes();
+            atualizarDashboardInicial();
+            registarNotificacao(`Reativou a campanha "${camp.nome}"`, 'promocoes');
+        }
+
+        function apagarDefinitivoCampanhaJorge(id) {
+            if (!isJorgeCarvalho()) return;
+            if (!confirm('Apagar definitivamente esta campanha da reciclagem?')) return;
+            globalCampanhasEliminadas = (globalCampanhasEliminadas || []).filter(c => String(c.id) !== String(id));
+            window.__tombs = window.__tombs || {};
+            window.__tombs[String(id)] = Date.now();
+            registarIdApagado(id);
+            try {
+                localStorage.setItem('storeDashCampanhasEliminadasV213', JSON.stringify(globalCampanhasEliminadas));
+                localStorage.setItem('storeDashTombsV213', JSON.stringify(window.__tombs));
+            } catch (e) {}
+            enviarDadosParaGitHub();
+            renderizarCampanhasPromocoes();
+        }
+
+        function renderizarReciclagemCampanhasJorge() {
+            const box = document.getElementById('boxReciclagemCampanhasJorge');
+            const listaEl = document.getElementById('listaReciclagemCampanhasJorge');
+            const badge = document.getElementById('badgeCountReciclagemCampanhas');
+            if (!box || !listaEl) return;
+
+            const souJorge = isJorgeCarvalho();
+            box.classList.toggle('hidden', !souJorge);
+            if (!souJorge) return;
+
+            const items = Array.isArray(globalCampanhasEliminadas) ? globalCampanhasEliminadas : [];
+            if (badge) badge.innerText = items.length;
+
+            if (items.length === 0) {
+                listaEl.innerHTML = '<p class="text-xs text-gray-500 py-2">Nenhuma campanha eliminada na reciclagem.</p>';
+                return;
+            }
+
+            listaEl.innerHTML = items.map(c => `
+                <div class="bg-black/60 border border-gray-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-bold text-gray-200 truncate">${c.nome || 'Campanha'}</p>
+                        <p class="text-[11px] text-gray-400">
+                            ${c.dataInicio ? 'Início: ' + c.dataInicio : ''} ${c.dataFim ? '• Fim: ' + c.dataFim : ''}
+                            ${c.eliminadaPor ? ' • Eliminada por ' + c.eliminadaPor : ''} ${c.eliminadaEm ? '(' + c.eliminadaEm + ')' : ''}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="reativarCampanhaEliminadaJorge(${c.id})" class="bg-emerald-500 hover:bg-white text-black font-extrabold text-xs px-3 py-1.5 rounded-lg transition shadow">
+                            <i class="fas fa-undo mr-1"></i> Reativar Campanha
+                        </button>
+                        <button type="button" onclick="apagarDefinitivoCampanhaJorge(${c.id})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-xs font-bold px-2.5 py-1.5 rounded-lg transition" title="Apagar definitivamente">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function apagarCampanhaPromocao(id) {
+            const alvo = (globalCampanhas || []).find(c => String(c.id) === String(id));
+            if (alvo) {
+                const arquivoItem = {
+                    ...alvo,
+                    eliminadaPor: perfilAtual ? perfilAtual.nome : 'Admin',
+                    eliminadaEm: new Date().toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' }) + ' ' + new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+                };
+                globalCampanhasEliminadas = [arquivoItem, ...(globalCampanhasEliminadas || []).filter(c => String(c.id) !== String(id))].slice(0, 60);
+                try { localStorage.setItem('storeDashCampanhasEliminadasV213', JSON.stringify(globalCampanhasEliminadas)); } catch (e) {}
+            }
+            localCampanhasModifiedAt = Date.now();
+            window.__tombs = window.__tombs || {};
+            window.__tombs[String(id)] = Date.now();
+            globalLembretes.filter(l => l.campanhaId === id).forEach(l => { window.__tombs[String(l.id)] = Date.now(); });
+            try { localStorage.setItem('storeDashTombsV213', JSON.stringify(window.__tombs)); } catch (e) {}
+
             registarIdApagado(id);
             globalLembretes.filter(l => l.campanhaId === id).forEach(l => registarIdApagado(l.id));
-            globalCampanhas = globalCampanhas.filter(c => c.id !== id);
+            globalCampanhas = globalCampanhas.filter(c => String(c.id) !== String(id));
             globalLembretes = globalLembretes.filter(l => l.campanhaId !== id);
             try {
                 localStorage.setItem('storeDashCampanhasV213', JSON.stringify(globalCampanhas));
@@ -9311,6 +9249,7 @@ function apagarRegistoFechoCaixa(id) {
                 });
             }
 
+            renderizarReciclagemCampanhasJorge();
             const btnMinAll = document.getElementById('btnMinimizarTodasCampanhas');
             if (btnMinAll && Array.isArray(globalCampanhas) && globalCampanhas.length > 0) {
                 const todasMin = globalCampanhas.every(c => campanhasMinimizadasIds.has(String(c.id)));
@@ -11950,6 +11889,25 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
 
         function aplicarEstadoPartilhado(data) {
             if (!data || typeof data !== 'object') return;
+            if (data.tombstones && typeof data.tombstones === 'object') {
+                window.__tombs = { ...data.tombstones, ...(window.__tombs || {}) };
+                try { localStorage.setItem('storeDashTombsV213', JSON.stringify(window.__tombs)); } catch (e) {}
+            }
+            const _tombIds = Object.keys(window.__tombs || {});
+            if (Array.isArray(data.deletedIds) || _tombIds.length > 0) {
+                globalDeletedIds = Array.from(new Set([...(globalDeletedIds || []).map(String), ...(data.deletedIds || []).map(String), ..._tombIds])).slice(-800);
+                try { localStorage.setItem('storeDashDeletedIdsV213', JSON.stringify(globalDeletedIds)); } catch (e) {}
+            }
+            if (Array.isArray(data.campanhasEliminadas)) {
+                const mapElim = new Map();
+                [...(data.campanhasEliminadas || []), ...(globalCampanhasEliminadas || [])].forEach(c => {
+                    if (c && c.id != null) mapElim.set(String(c.id), c);
+                });
+                const ativasIds = new Set((globalCampanhas || []).map(c => String(c.id)));
+                globalCampanhasEliminadas = Array.from(mapElim.values()).filter(c => !ativasIds.has(String(c.id))).slice(0, 60);
+                try { localStorage.setItem('storeDashCampanhasEliminadasV213', JSON.stringify(globalCampanhasEliminadas)); } catch (e) {}
+                renderizarReciclagemCampanhasJorge();
+            }
             if (Array.isArray(data.deletedIds)) {
                 globalDeletedIds = Array.from(new Set([...(Array.isArray(globalDeletedIds) ? globalDeletedIds : []), ...data.deletedIds.map(String)])).slice(-400);
                 try { localStorage.setItem('storeDashDeletedIdsV213', JSON.stringify(globalDeletedIds)); } catch (e) {}
@@ -12927,6 +12885,20 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
 
             const guardadoCampanhas = localStorage.getItem('storeDashCampanhasV213');
             if (guardadoCampanhas) { try { globalCampanhas = JSON.parse(guardadoCampanhas); } catch (e) {} }
+
+            const guardadoCampElim = localStorage.getItem('storeDashCampanhasEliminadasV213');
+            if (guardadoCampElim) { try { globalCampanhasEliminadas = JSON.parse(guardadoCampElim); } catch (e) {} }
+            try {
+                const _bootTombs = JSON.parse(localStorage.getItem('storeDashTombsV213') || '{}') || {};
+                window.__tombs = { ..._bootTombs, ...(window.__tombs || {}) };
+                const _bootDel = JSON.parse(localStorage.getItem('storeDashDeletedIdsV213') || '[]') || [];
+                globalDeletedIds = Array.from(new Set([...(globalDeletedIds || []).map(String), ..._bootDel.map(String), ...Object.keys(window.__tombs)]));
+                const _delSet = new Set(globalDeletedIds.map(String));
+                globalCampanhas = (globalCampanhas || []).filter(x => x && !_delSet.has(String(x.id)));
+                globalLembretes = (globalLembretes || []).filter(x => x && !_delSet.has(String(x.id)) && (!x.campanhaId || !_delSet.has(String(x.campanhaId))));
+                globalTarefas = (globalTarefas || []).filter(x => x && !_delSet.has(String(x.id)));
+            } catch (e) {}
+
             const guardadoFechos = localStorage.getItem('storeDashFechosCaixaV213');
             if (guardadoFechos) { try { globalFechosCaixa = JSON.parse(guardadoFechos); } catch (e) {} }
             const guardadoLinksUteis = localStorage.getItem('storeDashLinksUteisV213');
@@ -13176,7 +13148,6 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             briefing: 'Briefing Diário',
             tarefas: 'Tarefas da Loja',
             top20: 'Top 20',
-            reposicaoLoja: 'Reposição Diária',
             infoSemanal: 'Info Semanal',
             promocoes: 'Promoções & Campanhas',
             salesforce: 'Salesforce',
@@ -14229,13 +14200,11 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             sprays: { id: 'sprays', nomeMenu: 'Sprays, Sócios & Online', nomeCurto: 'Sprays/Sóc/Onl', icon: 'fa-medal', colorMenu: 'text-amber-400', borderHover: 'hover:border-amber-400', liveBadgeId: 'badgeSpraysLive' },
             ferias2027: { id: 'ferias2027', nomeMenu: 'Férias 2027', nomeCurto: 'Férias 2027', icon: 'fa-umbrella-beach', colorMenu: 'text-teal-400', borderHover: 'hover:border-teal-400', liveBadgeId: 'badgeFeriasLive' },
             fechoCaixa: { id: 'fechoCaixa', nomeMenu: 'Fecho & Ocorrências', nomeCurto: 'Fecho Caixa', icon: 'fa-cash-register', colorMenu: 'text-emerald-400', borderHover: 'hover:border-emerald-400' },
-            analiseVendas: { id: 'analiseVendas', nomeMenu: 'Análise de Vendas', nomeCurto: 'Análise Vendas', icon: 'fa-chart-bar', colorMenu: 'text-sky-400', borderHover: 'hover:border-sky-400' },
-            reposicaoLoja: { id: 'reposicaoLoja', nomeMenu: 'Reposição Diária', nomeCurto: 'Reposição Diária', icon: 'fa-dolly', colorMenu: 'text-szorange', borderHover: 'hover:border-szorange' },
             linksUteis: { id: 'linksUteis', nomeMenu: 'Links Úteis', nomeCurto: 'Links Úteis', icon: 'fa-link', colorMenu: 'text-cyan-400', borderHover: 'hover:border-cyan-400' },
             sugestoes: { id: 'sugestoes', nomeMenu: 'Sugestões de Melhoria', nomeCurto: 'Sugestões', icon: 'fa-lightbulb', colorMenu: 'text-purple-400', borderHover: 'hover:border-purple-400', countBadgeId: 'badgeSugestoes', countBadgeClass: 'bg-purple-600' }
         };
 
-        const ORDEM_SEPARADORES_PADRAO = ['chatEquipa', 'horario', 'briefing', 'tarefas', 'top20', 'infoSemanal', 'promocoes', 'salesforce', 'sprays', 'analiseVendas', 'reposicaoLoja', 'ferias2027', 'fechoCaixa', 'linksUteis', 'sugestoes'];
+        const ORDEM_SEPARADORES_PADRAO = ['chatEquipa', 'horario', 'briefing', 'tarefas', 'top20', 'infoSemanal', 'promocoes', 'salesforce', 'sprays', 'ferias2027', 'fechoCaixa', 'linksUteis', 'sugestoes'];
         let globalOrdemSeparadores = [...ORDEM_SEPARADORES_PADRAO];
         let modoOrdenarSidebarAtivo = false;
 
