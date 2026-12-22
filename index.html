@@ -45,21 +45,17 @@
                             }
                             origSetItem.call(this, k, v);
                         } catch (err2) {
-                            try {
-                                var heavyKeys = [];
-                                for (var m = 0; m < this.length; m++) {
-                                    var hk = this.key(m) || '';
-                                    if (hk.indexOf('Top20') !== -1 || hk.indexOf('InfoSemanal') !== -1 || hk.indexOf('BriefingV') !== -1 || hk.indexOf('Notificacoes') !== -1) {
-                                        heavyKeys.push(hk);
-                                    }
-                                }
-                                for (var n = 0; n < heavyKeys.length; n++) {
-                                    this.removeItem(heavyKeys[n]);
-                                }
-                                origSetItem.call(this, k, v);
-                            } catch (err3) {
-                                memStore[k] = String(v);
+                            // Correção de segurança/dados (22 dez 2026): nunca apagar
+                            // conteúdo (Top20/InfoSemanal/Briefing/Notificações) em silêncio
+                            // nem fingir que gravou em memória. Avisar e falhar visivelmente.
+                            if (window.console && console.error) console.error('StoreDash: armazenamento cheio ao gravar', k, err2);
+                            if (!window.__sdQuotaWarned) {
+                                window.__sdQuotaWarned = true;
+                                setTimeout(function() {
+                                    alert('Atenção: o armazenamento do browser está cheio e os dados mais recentes podem NÃO ter sido guardados.\n\nExporta um backup na Central de Dados e apaga fotos/PDFs antigos antes de continuar.');
+                                }, 0);
                             }
+                            throw err2;
                         }
                     }
                 };
@@ -4643,7 +4639,7 @@
                 if (prev && PERFIS_LOJA.some(p => p.nome === prev)) selNome.value = prev;
             }
             const inpNome = document.getElementById('loginNomeInput');
-            const openedFromSharedLink = window.location.hash.includes('key=') || window.location.hash.includes('login=1') || window.location.search.includes('key=') || window.location.search.includes('login=1');
+            const openedFromSharedLink = window.location.hash.includes('login=1') || window.location.search.includes('login=1');
             try {
                 const nomeSalvo = !openedFromSharedLink ? localStorage.getItem('storeDashUltimoNomeLoginV213') : null;
                 if (nomeSalvo && inpNome && !inpNome.value.trim()) {
@@ -6192,11 +6188,8 @@ function apagarRegistoFechoCaixa(id) {
 
         function copiarLinkDiretoVendas() {
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            // Correção de segurança (22 dez 2026): o link nunca transporta o token.
             let hashParts = ['vendas=1'];
-            if (globalCloudConfig && globalCloudConfig.ativo && globalCloudConfig.token && globalCloudConfig.gistId) {
-                const payload = btoa(JSON.stringify({ t: globalCloudConfig.token, g: globalCloudConfig.gistId }));
-                hashParts.unshift('key=' + encodeURIComponent('SD_KEY_' + payload));
-            }
             const fullUrl = baseUrl + '#' + hashParts.join('&');
             navigator.clipboard.writeText(fullUrl).then(() => {
                 alert('Link direto para Atualizar Vendas copiado! Sempre que abrires este link, abre logo a janela de inserir o valor do dia.');
@@ -6234,10 +6227,9 @@ function apagarRegistoFechoCaixa(id) {
                 equipaPerfis: PERFIS_LOJA,
                 ordemSeparadores: globalOrdemSeparadores,
                 comunicadosGestao: globalComunicadosGestao,
-                perfisFotos: (JSON.stringify(globalPerfisFotos || {}).length < 250000) ? globalPerfisFotos : {},
-                staffPins: globalStaffPins,
-                adminPinsMap: getAdminPinsMap(),
-                pins: getAdminPinsMap()
+                perfisFotos: (JSON.stringify(globalPerfisFotos || {}).length < 250000) ? globalPerfisFotos : {}
+                // Correção de segurança (22 dez 2026): PINs e token/cloudConfig
+                // nunca entram no backup exportado.
             };
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -6280,10 +6272,9 @@ function apagarRegistoFechoCaixa(id) {
             }
                     if (data.kudosBadgesExtra) { globalKudosBadgesExtra = data.kudosBadgesExtra; localStorage.setItem('storeDashKudosBadgesExtraV213', JSON.stringify(globalKudosBadgesExtra)); }
                     if (data.perfisFotos) { globalPerfisFotos = data.perfisFotos; localStorage.setItem('storeDashPerfisFotosV213', JSON.stringify(globalPerfisFotos)); renderizarEcraLogin(); }
-                    if (data.staffPins) { globalStaffPins = data.staffPins; localStorage.setItem('storeDashStaffPinsV213', JSON.stringify(globalStaffPins)); renderizarEcraLogin(); }
+                    // Correção de segurança (22 dez 2026): PINs em backups antigos são ignorados na importação.
                     if (data.chatMensagens) { globalChatMensagens = data.chatMensagens; localStorage.setItem('storeDashChatMensagensV213', JSON.stringify(globalChatMensagens)); renderizarChatEquipa(); }
-                    if (data.cloudConfig && data.cloudConfig.ativo) { globalCloudConfig = data.cloudConfig; localStorage.setItem('storeDashCloudConfigV213', JSON.stringify(globalCloudConfig)); document.getElementById('ghTokenInput').value = globalCloudConfig.token; document.getElementById('ghGistIdInput').value = globalCloudConfig.gistId; atualizarIndicadorCloudUI('Nuvem Ativa', 'verde'); iniciarLoopSincronizacaoCloud(); puxarDadosDoGitHub(true); }
-                    if (data.pins) { localStorage.setItem('storeDashAdminPinsMapV213', JSON.stringify(data.pins)); }
+                    // Correção de segurança (22 dez 2026): token/cloudConfig e PINs em backups antigos são ignorados; ligar a nuvem manualmente.
                     atualizarCampainha();
                     atualizarDashboardInicial();
                     alert('Configuração e links restaurados com sucesso!');
@@ -6560,46 +6551,6 @@ function apagarRegistoFechoCaixa(id) {
             enviarDadosParaGitHub();
         }
 
-        function lerGoogleSheetsViaJSONP(rawUrl) {
-            return new Promise((resolve, reject) => {
-                const matchId = (rawUrl || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-                if (!matchId || matchId[1] === 'e') return reject(new Error('PUB_LINK'));
-                const sheetId = matchId[1];
-                const matchGid = rawUrl.match(/[#?&]gid=([0-9]+)/);
-                const gidParam = matchGid ? `&gid=${matchGid[1]}` : '';
-                const cbName = 'sdGvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                const script = document.createElement('script');
-                const timer = setTimeout(() => {
-                    delete window[cbName];
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                    reject(new Error('TIMEOUT'));
-                }, 7000);
-
-                window[cbName] = function(resp) {
-                    clearTimeout(timer);
-                    delete window[cbName];
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                    if (!resp || resp.status === 'error' || !resp.table) {
-                        return reject(new Error('RESTRICTED'));
-                    }
-                    const colsHeaders = (resp.table.cols || []).map(c => (c.label || c.id || '').trim());
-                    const rowsData = (resp.table.rows || []).map(r => (r.c || []).map(cell => (cell && cell.v !== null && cell.v !== undefined) ? String(cell.v) : ''));
-                    const todasLinhas = colsHeaders.some(h => h !== '') ? [colsHeaders, ...rowsData] : rowsData;
-                    resolve(todasLinhas);
-                };
-
-                script.onerror = function() {
-                    clearTimeout(timer);
-                    delete window[cbName];
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                    reject(new Error('SCRIPT_ERR'));
-                };
-
-                script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:${cbName}${gidParam}&t=${Date.now()}`;
-                document.head.appendChild(script);
-            });
-        }
-
         function extrairLinhasDeHtmlGoogleSheet(htmlStr) {
             try {
                 const parser = new DOMParser();
@@ -6647,49 +6598,10 @@ function apagarRegistoFechoCaixa(id) {
                 } catch (e) {}
             }
 
-            // 2. Tentativa via JSONP (<script>) em qualquer URL /spreadsheets/d/<ID>/ disponível (contorna CORS do navegador)
-            const candidatosId = [
-                sheetObj.editSheetUrl,
-                sheetObj.sheetUrl
-            ].filter(u => u && u.includes('/spreadsheets/d/') && !u.includes('/spreadsheets/d/e/'));
-
-            for (const idUrl of candidatosId) {
-                try {
-                    const jLinhas = await lerGoogleSheetsViaJSONP(idUrl);
-                    if (jLinhas && jLinhas.length > 0) return jLinhas;
-                } catch (e) {}
-            }
-
-            // 3. Tentativas via Proxies CORS públicos
-            const proxyAlvos = [
-                'https://api.allorigins.win/raw?url=' + encodeURIComponent(csvUrlWithTs),
-                'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(csvUrlWithTs),
-                'https://api.allorigins.win/get?url=' + encodeURIComponent(csvUrlWithTs),
-                'https://api.allorigins.win/get?url=' + encodeURIComponent(pubHtmlUrl),
-                'https://corsproxy.io/?' + encodeURIComponent(csvUrlWithTs),
-                'https://thingproxy.freeboard.io/fetch/' + csvUrlWithTs
-            ];
-
-            for (const pUrl of proxyAlvos) {
-                try {
-                    const res = await fetch(pUrl);
-                    if (!res.ok) continue;
-                    let txt = await res.text();
-                    if (pUrl.includes('allorigins.win/get')) {
-                        const jsonWrap = JSON.parse(txt);
-                        txt = jsonWrap && jsonWrap.contents ? jsonWrap.contents : '';
-                    }
-                    if (!txt) continue;
-                    if (txt.includes('<table') && !String(txt).toLowerCase().includes('accounts.google.com')) {
-                        const hLinhas = extrairLinhasDeHtmlGoogleSheet(txt);
-                        if (hLinhas.length > 0) return hLinhas;
-                    } else if (!isTextoHtmlOuLoginGoogle(txt)) {
-                        const cLinhas = txt.split(/\r?\n/).filter(l => l.trim() !== '').map(parseLinhaCSV);
-                        if (cLinhas.length > 0) return cLinhas;
-                    }
-                } catch (e) {}
-            }
-
+            // Correção de segurança (22 dez 2026): sem JSONP e sem proxies CORS
+            // públicos — os URLs das folhas da loja nunca são enviados a terceiros.
+            // Se a leitura direta falhar, o erro é mostrado na interface e a
+            // alternativa é importar o ficheiro manualmente.
             throw new Error('BLOQUEIO_REDE_CORS');
         }
 
@@ -10202,8 +10114,20 @@ function apagarRegistoFechoCaixa(id) {
         function normalizarUrlLinkUtil(rawUrl) {
             const u = String(rawUrl || '').trim();
             if (!u) return '';
+            // Correção de segurança (22 dez 2026): só http/https. Bloqueia
+            // javascript:, data: e outros esquemas perigosos.
             if (/^https?:\/\//i.test(u)) return u;
+            if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return '';
             return 'https://' + u;
+        }
+
+        function urlSeguraLinkUtil(rawUrl) {
+            const u = normalizarUrlLinkUtil(rawUrl);
+            if (!u) return '#';
+            try {
+                const parsed = new URL(u);
+                return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '#';
+            } catch (e) { return '#'; }
         }
 
         function adicionarLinkUtil() {
@@ -10282,7 +10206,7 @@ function apagarRegistoFechoCaixa(id) {
             }
             box.classList.remove('hidden');
             grid.innerHTML = fixados.map(l => `
-                <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="bg-black/60 hover:bg-cyan-500 text-white hover:text-black border border-cyan-500/40 rounded-xl px-3.5 py-2 text-xs font-extrabold transition flex items-center gap-2 shadow">
+                <a href="${urlSeguraLinkUtil(l.url)}" target="_blank" rel="noopener noreferrer" class="bg-black/60 hover:bg-cyan-500 text-white hover:text-black border border-cyan-500/40 rounded-xl px-3.5 py-2 text-xs font-extrabold transition flex items-center gap-2 shadow">
                     <i class="fas fa-external-link-alt text-[10px] text-cyan-400"></i>
                     <span>${l.nome}</span>
                 </a>
@@ -10386,7 +10310,7 @@ function apagarRegistoFechoCaixa(id) {
                             <button type="button" data-url="${encodeURIComponent(l.url)}" onclick="copiarLinkUtil(decodeURIComponent(this.getAttribute('data-url')))" class="bg-black/70 hover:bg-gray-700 text-gray-300 hover:text-white border border-gray-700 text-xs font-bold px-2.5 py-2 rounded-xl transition" title="Copiar endereço">
                                 <i class="fas fa-copy"></i>
                             </button>
-                            <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="bg-cyan-500 hover:bg-white text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow flex items-center gap-1.5">
+                            <a href="${urlSeguraLinkUtil(l.url)}" target="_blank" rel="noopener noreferrer" class="bg-cyan-500 hover:bg-white text-black font-extrabold text-xs px-4 py-2 rounded-xl transition shadow flex items-center gap-1.5">
                                 <i class="fas fa-external-link-alt"></i> Abrir
                             </a>
                         </div>
@@ -10942,6 +10866,20 @@ function apagarRegistoFechoCaixa(id) {
             } finally {
                 event.target.value = '';
             }
+        }
+
+        function removerDiaColadoPremio(indice) {
+            // Implementado na correção de 22 dez 2026 (botão existia sem função):
+            // remove o dia da lista pré-visualizada e reescreve a caixa de texto
+            // em formato normalizado (data \t objetivo \t valor), que o parser lê igual.
+            const txtArea = document.getElementById('inputPremioColarDias');
+            if (!txtArea) return;
+            const iniManual = document.getElementById('inputPremioDataInicio')?.value || '';
+            const lista = parsearLinhasVendasDiariasPremio(txtArea.value, iniManual);
+            if (!Array.isArray(lista) || indice < 0 || indice >= lista.length) return;
+            lista.splice(indice, 1);
+            txtArea.value = lista.map(d => `${d.isoData || d.label || ''}\t${d.objetivoDia || 0}\t${d.valor || 0}`).join('\n');
+            previsualizarColarVendasMes(true);
         }
 
         function previsualizarColarVendasMes(fromDateChange) {
@@ -11612,7 +11550,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         // ============================
         // SINCRONIZAÇÃO EM TEMPO REAL ENTRE DISPOSITIVOS (GITHUB GIST - V213 MERGE & SERVER VERSION)
         // ============================
-        const EMBEDDED_TEAM_CLOUD_KEY = ''; // Opcional: cola aqui a SD_KEY_... se quiseres que qualquer link sem #key= ligue automaticamente
+        const EMBEDDED_TEAM_CLOUD_KEY = ''; // DESATIVADO por segurança (22 dez 2026): nunca embutir a chave/token no HTML.
         let globalCloudConfig = { ativo: false, token: '', gistId: '', lastVersion: '' };
         let cloudSyncTimer = null;
         let isSyncingNow = false;
@@ -11870,8 +11808,8 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                 ordemSeparadores: globalOrdemSeparadores,
                 comunicadosGestao: globalComunicadosGestao,
                 perfisFotos: globalPerfisFotos,
-                staffPins: globalStaffPins,
-                adminPinsMap: getAdminPinsMap(),
+                // Correção de segurança (22 dez 2026): PINs nunca são sincronizados
+                // para o Gist; ficam apenas neste telemóvel.
                 fraseAtivaCiclo: globalFraseAtivaCiclo,
                 frasesExtra: globalFrasesExtra,
                 premioSpraysQuarter: globalPremioSpraysQuarter,
@@ -12107,17 +12045,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                     renderizarGestaoEquipaAdmin();
                     renderizarEcraLogin();
                 }
-                if (data.staffPins && typeof data.staffPins === 'object') {
-                    globalStaffPins = { ...DEFAULT_STAFF_PINS, ...globalStaffPins, ...data.staffPins };
-                    try { localStorage.setItem('storeDashStaffPinsV213', JSON.stringify(globalStaffPins)); } catch (e) {}
-                    renderizarGestaoEquipaAdmin();
-                    renderizarEcraLogin();
-                }
-                if (data.adminPinsMap && typeof data.adminPinsMap === 'object') {
-                    const mergedAdminPins = { ...getAdminPinsMap(), ...data.adminPinsMap };
-                    try { localStorage.setItem('storeDashAdminPinsMapV213', JSON.stringify(mergedAdminPins)); } catch (e) {}
-                    renderizarGestaoEquipaAdmin();
-                }
+                // Correção de segurança (22 dez 2026): PINs vindos de estados antigos/remotos são ignorados.
             }
 
             renderizarChecklistRotina();
@@ -12255,8 +12183,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                             }
                             // Fundir fotos, pins, tarefas, chat, kudos, lembretes e sugestões sem perder alterações dos colegas
                             if (remoteData.perfisFotos) globalPerfisFotos = { ...remoteData.perfisFotos, ...globalPerfisFotos };
-                            if (remoteData.staffPins) globalStaffPins = { ...remoteData.staffPins, ...globalStaffPins };
-                            if (remoteData.adminPinsMap) { const mergedPins = { ...remoteData.adminPinsMap, ...getAdminPinsMap() }; localStorage.setItem('storeDashAdminPinsMapV213', JSON.stringify(mergedPins)); }
+                            // Correção de segurança (22 dez 2026): PINs remotos antigos são ignorados, não fundidos.
                             if (Array.isArray(remoteData.tarefas)) globalTarefas = fundirListasPorId(globalTarefas, remoteData.tarefas);
                             if (Array.isArray(remoteData.comunicadosGestao)) globalComunicadosGestao = fundirListasPorId(globalComunicadosGestao, remoteData.comunicadosGestao, 15);
                             if (Array.isArray(remoteData.kpiRegistos)) globalKpiRegistos = fundirListasPorId(globalKpiRegistos, remoteData.kpiRegistos);
@@ -12541,47 +12468,19 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         }
 
         async function descarregarHtmlComNuvemEmbutida() {
-            const inp = document.getElementById('codigoPartilhaOutput');
-            if (!inp || !inp.value) return alert('Liga primeiro a Nuvem GitHub acima.');
-            const chave = inp.value.trim();
-            let rawSource = '';
-            try {
-                const resp = await fetch(window.location.href.split('?')[0].split('#')[0], { cache: 'no-store' });
-                if (resp.ok) {
-                    const txt = await resp.text();
-                    if (txt && txt.includes('EMBEDDED_TEAM_CLOUD_KEY')) rawSource = txt;
-                }
-            } catch (e) {}
-            if (!rawSource) {
-                const cloneDoc = document.documentElement.cloneNode(true);
-                ['floatingChatBox', 'modalFraseDia', 'modalGoogleSheetsVendasInput'].forEach(elId => {
-                    const el = cloneDoc.querySelector('#' + elId);
-                    if (el) el.remove();
-                });
-                rawSource = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
-            }
-            const docHtml = rawSource.replace(
-                /const EMBEDDED_TEAM_CLOUD_KEY = '[^']*';/,
-                `const EMBEDDED_TEAM_CLOUD_KEY = '${chave}';`
-            );
-            const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'index.html';
-            a.click();
-            URL.revokeObjectURL(url);
-            alert('Ficheiro index.html limpo descarregado com a ligação à nuvem já gravada lá dentro! Basta subires este ficheiro para o GitHub e toda a equipa fica ligada automaticamente.');
+            // Desativado por segurança (22 dez 2026): gerar um HTML com o token
+            // embutido expõe a credencial a quem tiver o ficheiro.
+            alert('Funcionalidade desativada por segurança: o HTML já não é gerado com a ligação à nuvem embutida.\n\nEm cada telemóvel, liga a nuvem manualmente na Central de Dados (token + ID), sem partilhar links com a chave.');
         }
 
         function copiarLinkCompletoEquipa() {
-            const inp = document.getElementById('codigoPartilhaOutput');
-            if (!inp || !inp.value) return;
+            // Correção de segurança (22 dez 2026): copiar apenas o link limpo,
+            // sem ?key=/#key= com o token. A ligação à nuvem faz-se manualmente
+            // em cada telemóvel, na Central de Dados.
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const urlSafeKey = inp.value.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-            const fullUrl = baseUrl + '?key=' + urlSafeKey + '#key=' + urlSafeKey + '&login=1';
+            const fullUrl = baseUrl + '#login=1';
             navigator.clipboard.writeText(fullUrl).then(() => {
-                alert('Link completo copiado! Cada colaborador que abrir este link vai para o ecrã de login individual (ninguém entra na conta de outro colega).');
+                alert('Link copiado (sem chave). Cada colaborador abre o link e faz login individual; a ligação à nuvem configura-se manualmente em cada telemóvel, na Central de Dados.');
             }).catch(() => {
                 prompt('Copia este link para enviar à equipa:', fullUrl);
             });
@@ -12955,33 +12854,13 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             if (urlParams.has('vendas') || hashParams.has('vendas') || window.location.hash.includes('vendas')) {
                 window.abrirVendasAoEntrar = true;
             }
-            let winNameKey = '';
-            try {
-                if (window.name && window.name.startsWith('SD_CLOUD:')) {
-                    winNameKey = window.name.slice(9).trim();
-                }
-            } catch (e) {}
-            const rawIncomingKey = urlParams.get('key') || hashParams.get('key') || winNameKey || EMBEDDED_TEAM_CLOUD_KEY || '';
-            const incomingKey = decodeURIComponent(rawIncomingKey).trim();
-            const isLinkPartilhado = Boolean(urlParams.get('key') || hashParams.get('key')) || urlParams.has('login') || hashParams.has('login');
-            if (incomingKey && incomingKey.startsWith('SD_KEY_')) {
-                try {
-                    let b64 = incomingKey.replace('SD_KEY_', '').replace(/-/g, '+').replace(/_/g, '/');
-                    while (b64.length % 4) b64 += '=';
-                    const dec = JSON.parse(atob(b64));
-                    if (dec.t && dec.g) {
-                        globalCloudConfig = { ativo: true, token: dec.t, gistId: dec.g, lastVersion: '' };
-                        try { localStorage.setItem('storeDashCloudConfigV213', JSON.stringify(globalCloudConfig)); } catch (e) {}
-                        try { window.name = 'SD_CLOUD:SD_KEY_' + b64; } catch (e) {}
-                    }
-                } catch (e) {}
-            }
-            if (globalCloudConfig && globalCloudConfig.ativo && globalCloudConfig.token && globalCloudConfig.gistId) {
-                try {
-                    const pPersist = btoa(JSON.stringify({ t: globalCloudConfig.token, g: globalCloudConfig.gistId }));
-                    window.name = 'SD_CLOUD:SD_KEY_' + pPersist;
-                } catch (e) {}
-            }
+            // Correção de segurança (22 dez 2026): o token já não é aceite a partir
+            // do URL (?key= / #key=), de window.name nem de chave embutida no HTML.
+            // Só vale a configuração guardada localmente neste telemóvel ou a
+            // introdução manual na Central de Dados. Links antigos com chave são
+            // ignorados (e o hash é limpo abaixo).
+            try { if (window.name && window.name.startsWith('SD_CLOUD:')) window.name = ''; } catch (e) {}
+            const isLinkPartilhado = urlParams.has('login') || hashParams.has('login') || urlParams.has('key') || hashParams.has('key');
             if (isLinkPartilhado) {
                 // Ao abrir através de um link partilhado, exige sempre login individual e limpa o hash da barra de endereço
                 try {
