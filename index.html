@@ -60,6 +60,229 @@
                     }
                 };
             } catch (e3) {}
+            // ============================================================
+            // IndexedDB para fotos e páginas PDF (22 dez 2026)
+            // As chaves abaixo (fotos de perfil/campanhas/chat, páginas PDF,
+            // Salesforce/Sprays/Férias visuais e fotos de roturas) deixam de
+            // ocupar a quota pequena do localStorage: são guardadas em
+            // IndexedDB, com cache em memória para as leituras síncronas
+            // existentes continuarem a funcionar sem alterações. A
+            // sincronização (Gist) e o backup leem as variáveis globais,
+            // por isso continuam a incluir as imagens como antes.
+            // Se o IndexedDB não estiver disponível, tudo continua em
+            // localStorage (comportamento anterior) e fica um aviso visível.
+            // ============================================================
+            (function () {
+                var CHAVES_IDB = [
+                    'storeDashPerfisFotosV213',
+                    'storeDashCampanhasV213',
+                    'storeDashCampanhasEliminadasV213',
+                    'storeDashChatMensagensV213',
+                    'storeDashBriefingV213',
+                    'storeDashTop20V213',
+                    'storeDashInfoSemanalV213',
+                    'storeDashReposicaoLojaV213',
+                    'storeDashSalesforceV213',
+                    'storeDashSpraysV213',
+                    'storeDashFeriasV213',
+                    'storeDashRoturasStockV213'
+                ];
+                var conjunto = {};
+                CHAVES_IDB.forEach(function (k) { conjunto[k] = true; });
+                var cache = {};          // chave -> string JSON (valor atual)
+                var sujas = {};          // chaves escritas antes do IDB abrir
+                var pendentes = {};      // chave -> Promise da última escrita
+                var db = null;
+                var disponivel = false;
+                var avisoMostrado = false;
+
+                var ls = null;
+                try { ls = window.localStorage; } catch (e) { ls = null; }
+                var rawGet = ls ? ls.getItem.bind(ls) : function () { return null; };
+                var rawSet = ls ? ls.setItem.bind(ls) : function () {};
+                var rawRemove = ls ? ls.removeItem.bind(ls) : function () {};
+
+                function avisarIndisponivel() {
+                    if (avisoMostrado) return;
+                    avisoMostrado = true;
+                    if (window.console && console.warn) console.warn('[StoreDash] IndexedDB indisponível: fotos/PDFs continuam em localStorage.');
+                    var mostrar = function () {
+                        try {
+                            if (!document.body || document.getElementById('sdAvisoSemIndexedDb')) return;
+                            var div = document.createElement('div');
+                            div.id = 'sdAvisoSemIndexedDb';
+                            div.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7c2d12;color:#fff;font:600 12px sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.5)';
+                            div.textContent = 'Aviso: este browser não permitiu IndexedDB, por isso as fotos/PDFs continuam no armazenamento pequeno e pode voltar o aviso de memória cheia.';
+                            document.body.appendChild(div);
+                            setTimeout(function () { try { div.remove(); } catch (e) {} }, 12000);
+                        } catch (e) {}
+                    };
+                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mostrar);
+                    else mostrar();
+                }
+
+                function idbReq(req) {
+                    return new Promise(function (resolve, reject) {
+                        req.onsuccess = function () { resolve(req.result); };
+                        req.onerror = function () { reject(req.error || new Error('IndexedDB')); };
+                    });
+                }
+                function loja(modo) {
+                    return db.transaction('valores', modo).objectStore('valores');
+                }
+                function gravarIdb(chave, valor) {
+                    // Escrita serializada por chave; só remove do localStorage
+                    // depois de o IndexedDB confirmar.
+                    var anterior = pendentes[chave] || Promise.resolve();
+                    var p = anterior.then(function () {
+                        if (!disponivel || !db) throw new Error('sem IndexedDB');
+                        return idbReq(loja('readwrite').put(valor, chave));
+                    }).then(function () {
+                        try { rawRemove(chave); } catch (e) {}
+                    }).catch(function (err) {
+                        // Fallback sem perda: tenta localStorage como antes.
+                        if (window.console && console.warn) console.warn('[StoreDash] Falha IndexedDB ao gravar', chave, err);
+                        try { rawSet(chave, valor); } catch (e2) {
+                            if (window.console && console.error) console.error('[StoreDash] Sem espaço para gravar', chave, e2);
+                        }
+                    });
+                    pendentes[chave] = p;
+                    return p;
+                }
+                function apagarIdb(chave) {
+                    var anterior = pendentes[chave] || Promise.resolve();
+                    var p = anterior.then(function () {
+                        if (!disponivel || !db) return;
+                        return idbReq(loja('readwrite').delete(chave));
+                    }).catch(function () {});
+                    pendentes[chave] = p;
+                    return p;
+                }
+
+                function abrirEMigrar() {
+                    return new Promise(function (resolve) {
+                        var terminou = false;
+                        var fim = function () { if (!terminou) { terminou = true; resolve(disponivel); } };
+                        if (!('indexedDB' in window) || !window.indexedDB) { avisarIndisponivel(); fim(); return; }
+                        var req;
+                        try { req = window.indexedDB.open('storeDashImagensDB', 1); }
+                        catch (e) { avisarIndisponivel(); fim(); return; }
+                        req.onupgradeneeded = function () {
+                            var d = req.result;
+                            if (!d.objectStoreNames.contains('valores')) d.createObjectStore('valores');
+                        };
+                        req.onerror = function () { avisarIndisponivel(); fim(); };
+                        req.onblocked = function () { avisarIndisponivel(); fim(); };
+                        req.onsuccess = function () {
+                            db = req.result;
+                            disponivel = true;
+                            try { db.onversionchange = function () { try { db.close(); } catch (e) {} }; } catch (e) {}
+                            // 1) Carregar o que já está no IndexedDB para a cache
+                            //    (sem sobrescrever escritas feitas entretanto).
+                            var store = loja('readonly');
+                            Promise.all([idbReq(store.getAllKeys()), idbReq(store.getAll())]).then(function (res) {
+                                var chaves = res[0] || [], valores = res[1] || [];
+                                chaves.forEach(function (k, i) {
+                                    if (conjunto[k] && !sujas[k] && typeof valores[i] === 'string') cache[k] = valores[i];
+                                });
+                                // 2) Migrar valores que ainda estejam em localStorage
+                                //    (primeira abertura ou escritos por versão antiga /
+                                //    fallback). Só sai do localStorage após gravar.
+                                var migracoes = [];
+                                CHAVES_IDB.forEach(function (k) {
+                                    if (sujas[k]) { migracoes.push(Object.prototype.hasOwnProperty.call(cache, k) ? gravarIdb(k, cache[k]) : apagarIdb(k)); return; }
+                                    var v = null;
+                                    try { v = rawGet(k); } catch (e) {}
+                                    if (typeof v === 'string' && v.length > 0) {
+                                        cache[k] = v;
+                                        migracoes.push(gravarIdb(k, v));
+                                    }
+                                });
+                                return Promise.all(migracoes);
+                            }).then(function () {
+                                try { rawSet('storeDashImagensIndexedDbV1', '1'); } catch (e) {}
+                                try { window.dispatchEvent(new CustomEvent('sd-idb-ready')); } catch (e) {}
+                                fim();
+                            }).catch(function (err) {
+                                if (window.console && console.warn) console.warn('[StoreDash] Migração IndexedDB incompleta:', err);
+                                fim();
+                            });
+                        };
+                    });
+                }
+
+                var ready = abrirEMigrar();
+
+                // Interceção transparente só para as chaves de imagens.
+                try {
+                    var proto = window.Storage && window.Storage.prototype;
+                    if (proto && ls) {
+                        var origGet = proto.getItem, origSet = proto.setItem, origRemove = proto.removeItem;
+                        proto.getItem = function (k) {
+                            if (this === ls && conjunto[k]) {
+                                if (Object.prototype.hasOwnProperty.call(cache, k)) return cache[k];
+                                return rawGet(k);
+                            }
+                            return origGet.call(this, k);
+                        };
+                        proto.setItem = function (k, v) {
+                            if (this === ls && conjunto[k]) {
+                                var valor = String(v);
+                                cache[k] = valor;
+                                sujas[k] = true;
+                                if (disponivel && db) { gravarIdb(k, valor); return; }
+                                // IDB ainda a abrir: fica em cache e é gravado na
+                                // migração; se o IDB falhar, ready trata do fallback.
+                                ready.then(function (ok) {
+                                    if (!ok) { try { rawSet(k, cache[k]); } catch (e) {} }
+                                });
+                                return;
+                            }
+                            return origSet.call(this, k, v);
+                        };
+                        proto.removeItem = function (k) {
+                            if (this === ls && conjunto[k]) {
+                                delete cache[k];
+                                sujas[k] = true;
+                                try { rawRemove(k); } catch (e) {}
+                                if (disponivel && db) apagarIdb(k);
+                                else ready.then(function (ok) { if (ok) apagarIdb(k); });
+                                return;
+                            }
+                            return origRemove.call(this, k);
+                        };
+                    }
+                } catch (e) {
+                    if (window.console && console.warn) console.warn('[StoreDash] Interceção IndexedDB falhou:', e);
+                }
+
+                window.SD_IDB = {
+                    chaves: CHAVES_IDB.slice(),
+                    ready: ready,
+                    disponivel: function () { return disponivel; },
+                    flush: function () {
+                        return ready.then(function () {
+                            return Promise.all(Object.keys(pendentes).map(function (k) { return pendentes[k]; }));
+                        });
+                    },
+                    stats: function () {
+                        var porChave = {}, total = 0;
+                        Object.keys(cache).forEach(function (k) {
+                            var n = 0;
+                            try { n = new Blob([cache[k]]).size; } catch (e) { n = String(cache[k]).length * 2; }
+                            porChave[k] = n; total += n;
+                        });
+                        var base = { disponivel: disponivel, totalBytes: total, porChave: porChave, estimate: null };
+                        if (navigator.storage && navigator.storage.estimate) {
+                            return navigator.storage.estimate().then(function (est) {
+                                base.estimate = est || null;
+                                return base;
+                            }).catch(function () { return base; });
+                        }
+                        return Promise.resolve(base);
+                    }
+                };
+            })();
             window.addEventListener('error', function(ev) {
                 var box = document.getElementById('loginErroMsg');
                 if (box && ev && ev.message) {
@@ -1715,6 +1938,27 @@
                 </div>
             </div>
             
+
+            <!-- Bloco Armazenamento: medidor de espaço + Limpar cache (botão exclusivo Jorge Carvalho) -->
+            <div id="cardArmazenamentoDados" class="bg-gradient-to-r from-szgray to-black p-6 rounded-xl border border-gray-700 shadow-2xl mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 class="text-xl font-bold text-white"><i class="fas fa-hard-drive mr-2 text-blue-400"></i> Armazenamento deste dispositivo</h3>
+                    <button type="button" onclick="atualizarMedidorArmazenamento()" class="bg-black/70 hover:bg-szorange text-gray-300 hover:text-black border border-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg transition"><i class="fas fa-rotate mr-1"></i> Atualizar</button>
+                </div>
+                <div id="medidorArmazenamentoResumo" class="text-sm text-gray-300 mb-2">A calcular…</div>
+                <div class="w-full bg-black/70 border border-gray-700 rounded-full h-3 overflow-hidden mb-3">
+                    <div id="medidorArmazenamentoBarra" class="h-full bg-blue-500 transition-all" style="width:0%"></div>
+                </div>
+                <div id="medidorArmazenamentoModulos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-gray-300"></div>
+                <div id="medidorIndexedDb" class="text-xs text-gray-300 mt-3 bg-black/50 border border-emerald-900 rounded-lg px-3 py-2">Fotos/PDFs (IndexedDB): a calcular…</div>
+                <p class="text-[11px] text-gray-500 mt-3">Estimativa: o limite do armazenamento do browser varia por telemóvel/browser (referência usada: 5 MB). Fotos e páginas PDF vivem agora em IndexedDB (limite muito maior) e já não contam para esta referência.</p>
+                <div id="boxLimparCacheJorge" class="hidden mt-4 border-t border-gray-800 pt-4">
+                    <button type="button" onclick="limparCacheSeguroJorge()" class="bg-amber-500 hover:bg-white text-black font-extrabold text-sm px-4 py-2.5 rounded-xl transition shadow"><i class="fas fa-broom mr-2"></i> Limpar cache</button>
+                    <span class="text-[11px] text-gray-500 ml-2">Exclusivo do perfil Jorge Carvalho. Só apaga dados descartáveis deste dispositivo — nunca vendas, horários, tarefas, férias, fechos, KPI, chat, perfis/PINs nem a ligação à nuvem.</span>
+                    <div id="resultadoLimpezaCache" class="text-xs text-gray-300 mt-3"></div>
+                </div>
+            </div>
+
             <!-- Bloco Equipa: Gestão de Entradas & Saídas (Exclusivo Jorge Carvalho & Filipe Moreira) -->
             <div id="cardGestaoEquipaAdmin" data-gd-card="equipa" class="hidden bg-gradient-to-r from-szgray to-black p-6 rounded-xl border-2 border-szorange/70 shadow-2xl mb-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -4237,6 +4481,204 @@
             }
         }
 
+
+        // ============================
+        // ARMAZENAMENTO: MEDIDOR + LIMPAR CACHE (botão exclusivo Jorge Carvalho)
+        // ============================
+        const SD_QUOTA_REFERENCIA_BYTES = 5 * 1024 * 1024;
+        const SD_MODULOS_ARMAZENAMENTO = [
+            ['Chat', /Chat/],
+            ['Campanhas e fotos', /Campanhas|PerfisFotos/],
+            ['PDFs (Briefing/Top20/Info/Reposição)', /BriefingV213|Top20|InfoSemanal|ReposicaoLoja|PdfStamps/],
+            ['Vendas e prémio', /Vendas|Premio|CiclosPremio/],
+            ['Horários', /Horario/],
+            ['Tarefas e lembretes', /Tarefas|Lembretes|Rotina/],
+            ['Salesforce', /Salesforce|SfOverrides|SfLocais/],
+            ['Férias e trocas', /Ferias|PedidosTroca|BancoHoras/],
+            ['KPI, sprays e sócios', /Kpi|Sprays/],
+            ['Notificações e comunicados', /Notif|Comunicados|Kudos|Frase/],
+            ['Análise e stock', /Analise|DsBtr|Roturas/],
+            ['Configuração e perfis', /CloudConfig|EquipaPerfis|Pins|PerfilAtivo|Sessao|UltimoNomeLogin|LinksUteis|OrdemSeparadores|BriefingSheet|VendasSheet|SpraysFolha|GdMinimizados|Sugestoes|FechosCaixa/]
+        ];
+
+        function sdBytesTexto(txt) {
+            try { return new Blob([String(txt || '')]).size; } catch (e) { return String(txt || '').length * 2; }
+        }
+        function sdFormatarBytes(bytes) {
+            if (!bytes) return '0 KB';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1).replace('.', ',') + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB';
+        }
+        function sdInventarioArmazenamento() {
+            const itens = [];
+            let total = 0;
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const chave = localStorage.key(i);
+                    if (!chave) continue;
+                    const valor = localStorage.getItem(chave) || '';
+                    const bytes = sdBytesTexto(chave) + sdBytesTexto(valor);
+                    total += bytes;
+                    itens.push({ chave: chave, bytes: bytes });
+                }
+            } catch (e) { console.warn('[StoreDash] Inventário de armazenamento falhou:', e); }
+            return { itens: itens, total: total };
+        }
+        function atualizarMedidorArmazenamento() {
+            const resumo = document.getElementById('medidorArmazenamentoResumo');
+            const barra = document.getElementById('medidorArmazenamentoBarra');
+            const modulosEl = document.getElementById('medidorArmazenamentoModulos');
+            const boxBotao = document.getElementById('boxLimparCacheJorge');
+            if (boxBotao) boxBotao.classList.toggle('hidden', !(typeof isJorgeCarvalho === 'function' && isJorgeCarvalho()));
+            if (!resumo || !modulosEl) return;
+            const inv = sdInventarioArmazenamento();
+            const pct = Math.min(100, Math.round((inv.total / SD_QUOTA_REFERENCIA_BYTES) * 100));
+            resumo.innerHTML = '<strong class="text-white">' + sdFormatarBytes(inv.total) + '</strong> em localStorage (dados da loja, sem fotos/PDFs) · cerca de <strong class="text-white">' + pct + '%</strong> da referência de 5 MB · ' + inv.itens.length + ' chaves guardadas';
+            sdAtualizarMedidorIndexedDb();
+            if (barra) {
+                barra.style.width = pct + '%';
+                barra.className = 'h-full transition-all ' + (pct >= 90 ? 'bg-red-500' : (pct >= 70 ? 'bg-amber-500' : 'bg-blue-500'));
+            }
+            const porModulo = {};
+            inv.itens.forEach(function (it) {
+                let nome = 'Outros';
+                for (const par of SD_MODULOS_ARMAZENAMENTO) { if (par[1].test(it.chave)) { nome = par[0]; break; } }
+                porModulo[nome] = (porModulo[nome] || 0) + it.bytes;
+            });
+            modulosEl.innerHTML = Object.keys(porModulo).sort(function (a, b) { return porModulo[b] - porModulo[a]; }).map(function (nome) {
+                return '<div class="bg-black/50 border border-gray-800 rounded-lg px-3 py-2 flex items-center justify-between gap-2"><span>' + nome + '</span><strong class="text-white">' + sdFormatarBytes(porModulo[nome]) + '</strong></div>';
+            }).join('') || '<p class="text-gray-500">Sem dados guardados neste dispositivo.</p>';
+        }
+
+
+        function sdAtualizarMedidorIndexedDb() {
+            const el = document.getElementById('medidorIndexedDb');
+            if (!el) return;
+            if (!window.SD_IDB) { el.innerHTML = 'Fotos/PDFs (IndexedDB): indisponível neste browser — continuam em localStorage.'; return; }
+            window.SD_IDB.stats().then(function (st) {
+                if (!st.disponivel) {
+                    el.innerHTML = '<strong class="text-amber-300">Fotos/PDFs:</strong> IndexedDB indisponível neste browser — continuam em localStorage e podem voltar a encher a memória.';
+                    return;
+                }
+                let extra = '';
+                if (st.estimate && st.estimate.quota) {
+                    extra = ' · espaço total do browser: ' + sdFormatarBytes(st.estimate.usage || 0) + ' de ' + sdFormatarBytes(st.estimate.quota);
+                }
+                const detalhe = Object.keys(st.porChave).filter(function (k) { return st.porChave[k] > 0; })
+                    .sort(function (a, b) { return st.porChave[b] - st.porChave[a]; })
+                    .map(function (k) { return k.replace('storeDash', '').replace('V213', '') + ' ' + sdFormatarBytes(st.porChave[k]); }).join(' · ');
+                el.innerHTML = '<strong class="text-emerald-300">Fotos/PDFs em IndexedDB:</strong> ' + sdFormatarBytes(st.totalBytes) + extra + (detalhe ? '<br><span class="text-gray-400">' + detalhe + '</span>' : '');
+            }).catch(function () {});
+        }
+
+        // Quando o IndexedDB termina de carregar/migrar, repõe as variáveis
+        // globais de imagens e redesenha as vistas afetadas (login incluído).
+        function sdReidratarImagensIndexedDb() {
+            try {
+                const ler = function (chave) { try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+                const fotos = ler('storeDashPerfisFotosV213'); if (fotos && typeof fotos === 'object') globalPerfisFotos = fotos;
+                const camp = ler('storeDashCampanhasV213'); if (Array.isArray(camp) && camp.length) globalCampanhas = camp;
+                const elim = ler('storeDashCampanhasEliminadasV213'); if (Array.isArray(elim)) globalCampanhasEliminadas = elim;
+                const chat = ler('storeDashChatMensagensV213'); if (Array.isArray(chat) && chat.length) globalChatMensagens = chat;
+                const br = ler('storeDashBriefingV213'); if (Array.isArray(br) && br.length) globalPaginasBriefing = br;
+                const t20 = ler('storeDashTop20V213'); if (Array.isArray(t20) && t20.length) globalPaginasTop20 = t20;
+                const info = ler('storeDashInfoSemanalV213'); if (Array.isArray(info) && info.length) globalPaginasInfoSemanal = info;
+                const rep2 = ler('storeDashReposicaoLojaV213'); if (Array.isArray(rep2) && rep2.length) globalPaginasReposicaoLoja = rep2;
+                const rot = ler('storeDashRoturasStockV213'); if (rot && typeof rot === 'object') globalRoturasStock = { ...globalRoturasStock, ...rot };
+                if (typeof renderizarEcraLogin === 'function') renderizarEcraLogin();
+                if (typeof atualizarAvatarSidebar === 'function') atualizarAvatarSidebar();
+                if (typeof renderizarCampanhasPromocoes === 'function') renderizarCampanhasPromocoes();
+                if (typeof renderizarChatEquipa === 'function') renderizarChatEquipa();
+                if (typeof renderizarEspelhoPDF === 'function') { renderizarEspelhoPDF('briefing'); renderizarEspelhoPDF('top20'); renderizarEspelhoPDF('infoSemanal'); }
+                if (typeof renderizarReposicaoLoja === 'function') renderizarReposicaoLoja();
+                if (typeof atualizarMedidorArmazenamento === 'function') atualizarMedidorArmazenamento();
+            } catch (e) { console.warn('[StoreDash] Reidratação IndexedDB falhou:', e); }
+        }
+        try {
+            window.addEventListener('sd-idb-ready', sdReidratarImagensIndexedDb);
+            if (window.SD_IDB) window.SD_IDB.ready.then(function () { /* evento cobre o arranque normal */ });
+        } catch (e) {}
+
+        function sdPlanoLimpezaCache() {
+            // Só dados descartáveis LOCAIS. Nunca: vendas, horários, tarefas, férias,
+            // fechos, KPI, chat, perfis/PINs, cloud config/token, tombstones/IDs apagados.
+            const plano = [];
+            const chavesPdf = [
+                ['Páginas PDF do Briefing (cópia local IndexedDB)', 'storeDashBriefingV213'],
+                ['Páginas PDF do Top 20 (cópia local IndexedDB)', 'storeDashTop20V213'],
+                ['Páginas PDF da Info Semanal (cópia local IndexedDB)', 'storeDashInfoSemanalV213'],
+                ['Páginas PDF da Reposição (cópia local IndexedDB)', 'storeDashReposicaoLojaV213'],
+                ['Reciclagem de campanhas eliminadas (cópia local IndexedDB)', 'storeDashCampanhasEliminadasV213']
+            ];
+            chavesPdf.forEach(function (par) {
+                try {
+                    const v = localStorage.getItem(par[1]);
+                    if (v) plano.push({ rotulo: par[0], chave: par[1], bytes: sdBytesTexto(par[1]) + sdBytesTexto(v), tipo: 'chave' });
+                } catch (e) {}
+            });
+            // Notificações já lidas (mantém as por ler)
+            try {
+                const lidas = (Array.isArray(globalNotificacoes) ? globalNotificacoes : []).filter(function (n) { return n && n.lida; });
+                if (lidas.length > 0) {
+                    plano.push({ rotulo: 'Notificações já lidas (' + lidas.length + ')', chave: 'storeDashNotificacoesV213', bytes: sdBytesTexto(JSON.stringify(lidas)), tipo: 'notificacoesLidas' });
+                }
+            } catch (e) {}
+            // Chaves de versões antigas da app (não as atuais V213/V232)
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const chave = localStorage.key(i) || '';
+                    const m = chave.match(/^storeDash.*V(\d+)$/);
+                    if (m && Number(m[1]) < 213) {
+                        const v = localStorage.getItem(chave) || '';
+                        plano.push({ rotulo: 'Chave antiga ' + chave, chave: chave, bytes: sdBytesTexto(chave) + sdBytesTexto(v), tipo: 'chave' });
+                    }
+                }
+            } catch (e) {}
+            return plano;
+        }
+
+        function limparCacheSeguroJorge() {
+            if (!(typeof isJorgeCarvalho === 'function' && isJorgeCarvalho())) {
+                alert('Acesso restrito: o botão Limpar cache é exclusivo do perfil Jorge Carvalho.');
+                return;
+            }
+            const plano = sdPlanoLimpezaCache();
+            const resultadoEl = document.getElementById('resultadoLimpezaCache');
+            if (plano.length === 0) {
+                if (resultadoEl) resultadoEl.innerHTML = 'Nada para limpar: não há cache descartável neste dispositivo.';
+                atualizarMedidorArmazenamento();
+                return;
+            }
+            const totalBytes = plano.reduce(function (acc, x) { return acc + x.bytes; }, 0);
+            const lista = plano.map(function (x) { return '• ' + x.rotulo + ' — ' + sdFormatarBytes(x.bytes); }).join('\n');
+            const ok = confirm('Limpar cache deste dispositivo?\n\nVai ser removido (só neste telemóvel/browser):\n' + lista + '\n\nTotal estimado: ' + sdFormatarBytes(totalBytes) + '\n\nNÃO são apagados: vendas, horários, tarefas, férias, fechos, KPI, chat, perfis/PINs nem a ligação à nuvem.\nAs páginas PDF podem voltar a descarregar da nuvem ao reabrir a app.\n\nRecomendado: exporta primeiro um Backup (botão Backup no topo da Central de Dados).\n\nContinuar?');
+            if (!ok) return;
+            const removidos = [];
+            let libertado = 0;
+            plano.forEach(function (item) {
+                try {
+                    if (item.tipo === 'notificacoesLidas') {
+                        const antes = Array.isArray(globalNotificacoes) ? globalNotificacoes.length : 0;
+                        globalNotificacoes = (Array.isArray(globalNotificacoes) ? globalNotificacoes : []).filter(function (n) { return !(n && n.lida); });
+                        try { localStorage.setItem('storeDashNotificacoesV213', JSON.stringify(globalNotificacoes)); } catch (e) {}
+                        if (typeof atualizarCampainha === 'function') atualizarCampainha();
+                        removidos.push(item.rotulo + ' (' + (antes - globalNotificacoes.length) + ' removidas)');
+                        libertado += item.bytes;
+                    } else {
+                        localStorage.removeItem(item.chave);
+                        removidos.push(item.rotulo + ' — ' + sdFormatarBytes(item.bytes));
+                        libertado += item.bytes;
+                    }
+                } catch (e) { console.warn('[StoreDash] Falha a limpar', item.chave, e); }
+            });
+            console.log('[StoreDash] Limpeza de cache (Jorge):', removidos, 'Libertado ~' + sdFormatarBytes(libertado));
+            if (resultadoEl) {
+                resultadoEl.innerHTML = '<strong class="text-emerald-400">Cache limpa.</strong> Libertados cerca de <strong class="text-white">' + sdFormatarBytes(libertado) + '</strong>:<br>' + removidos.map(function (r) { return '• ' + r; }).join('<br>');
+            }
+            atualizarMedidorArmazenamento();
+        }
+
         function isGestorEquipaAutorizado() {
             return Boolean(perfilAtual && (perfilAtual.nome === 'Jorge Carvalho' || perfilAtual.nome === 'Filipe Moreira'));
         }
@@ -6198,16 +6640,18 @@ function apagarRegistoFechoCaixa(id) {
             });
         }
 
-        function exportarConfiguracaoApp() {
+        async function exportarConfiguracaoApp() {
+            // Garantir que fotos/PDFs (IndexedDB) estão carregados antes do backup.
+            try { if (window.SD_IDB) { await window.SD_IDB.ready; await window.SD_IDB.flush(); } } catch (e) {}
             const backup = {
                 horarioSheet: globalHorarioSheet,
                 dataHorario: globalDataHorario,
                 horarioEstagiario: globalHorarioEstagiario,
                 horarioMesAno: globalHorarioMesAno,
                 briefingSheet: globalBriefingSheet,
-                salesforce: globalSalesforce.tipo === 'embed' ? globalSalesforce : null,
-                sprays: globalSprays.tipo === 'embed' ? globalSprays : null,
-                ferias2027: globalFerias2027.tipo === 'embed' ? globalFerias2027 : null,
+                salesforce: globalSalesforce,
+                sprays: globalSprays,
+                ferias2027: globalFerias2027,
                 tarefas: globalTarefas,
                 kpiRegistos: globalKpiRegistos,
                 pedidosTroca: globalPedidosTroca,
@@ -6227,7 +6671,13 @@ function apagarRegistoFechoCaixa(id) {
                 equipaPerfis: PERFIS_LOJA,
                 ordemSeparadores: globalOrdemSeparadores,
                 comunicadosGestao: globalComunicadosGestao,
-                perfisFotos: (JSON.stringify(globalPerfisFotos || {}).length < 250000) ? globalPerfisFotos : {}
+                perfisFotos: globalPerfisFotos,
+                chatMensagens: globalChatMensagens,
+                paginasBriefing: globalPaginasBriefing,
+                paginasTop20: globalPaginasTop20,
+                paginasInfoSemanal: globalPaginasInfoSemanal,
+                paginasReposicaoLoja: globalPaginasReposicaoLoja,
+                roturasStock: globalRoturasStock
                 // Correção de segurança (22 dez 2026): PINs e token/cloudConfig
                 // nunca entram no backup exportado.
             };
@@ -6275,6 +6725,12 @@ function apagarRegistoFechoCaixa(id) {
                     // Correção de segurança (22 dez 2026): PINs em backups antigos são ignorados na importação.
                     if (data.chatMensagens) { globalChatMensagens = data.chatMensagens; localStorage.setItem('storeDashChatMensagensV213', JSON.stringify(globalChatMensagens)); renderizarChatEquipa(); }
                     // Correção de segurança (22 dez 2026): token/cloudConfig e PINs em backups antigos são ignorados; ligar a nuvem manualmente.
+                    if (Array.isArray(data.campanhasEliminadas)) { globalCampanhasEliminadas = data.campanhasEliminadas; localStorage.setItem('storeDashCampanhasEliminadasV213', JSON.stringify(globalCampanhasEliminadas)); }
+                    if (Array.isArray(data.paginasBriefing)) { globalPaginasBriefing = data.paginasBriefing; localStorage.setItem('storeDashBriefingV213', JSON.stringify(globalPaginasBriefing)); renderizarEspelhoPDF('briefing'); }
+                    if (Array.isArray(data.paginasTop20)) { globalPaginasTop20 = data.paginasTop20; localStorage.setItem('storeDashTop20V213', JSON.stringify(globalPaginasTop20)); renderizarEspelhoPDF('top20'); }
+                    if (Array.isArray(data.paginasInfoSemanal)) { globalPaginasInfoSemanal = data.paginasInfoSemanal; localStorage.setItem('storeDashInfoSemanalV213', JSON.stringify(globalPaginasInfoSemanal)); renderizarEspelhoPDF('infoSemanal'); }
+                    if (Array.isArray(data.paginasReposicaoLoja)) { globalPaginasReposicaoLoja = data.paginasReposicaoLoja; localStorage.setItem('storeDashReposicaoLojaV213', JSON.stringify(globalPaginasReposicaoLoja)); if (typeof renderizarReposicaoLoja === 'function') renderizarReposicaoLoja(); }
+                    if (data.roturasStock && typeof data.roturasStock === 'object') { globalRoturasStock = { ...globalRoturasStock, ...data.roturasStock }; localStorage.setItem('storeDashRoturasStockV213', JSON.stringify(globalRoturasStock)); if (typeof renderizarRoturasStock === 'function') renderizarRoturasStock(); }
                     atualizarCampainha();
                     atualizarDashboardInicial();
                     alert('Configuração e links restaurados com sucesso!');
@@ -12157,6 +12613,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         }
 
         async function enviarDadosParaGitHub(skipMerge) {
+            try { if (window.SD_IDB) { await window.SD_IDB.ready; await window.SD_IDB.flush(); } } catch (e) {}
             if (!globalCloudConfig.ativo || !globalCloudConfig.token || !globalCloudConfig.gistId) return;
             if (isSyncingNow) {
                 pendingPushAfterSync = true;
@@ -12308,6 +12765,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         }
 
         async function puxarDadosDoGitHub(forcar) {
+            try { if (window.SD_IDB) await window.SD_IDB.ready; } catch (e) {}
             if (!globalCloudConfig.ativo || !globalCloudConfig.token || !globalCloudConfig.gistId) return;
             if (isSyncingNow || pendingPushAfterSync) return;
       if (!forcar && window.__ghRateLimitUntil && Date.now() < window.__ghRateLimitUntil) return;
@@ -12565,7 +13023,10 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
         try { renderizarEcraLogin(); } catch(e) {}
         document.addEventListener('DOMContentLoaded', () => { try { renderizarEcraLogin(); } catch(e) {} });
 
-        window.onload = () => {
+        window.onload = async () => {
+            // Fotos/PDFs vivem em IndexedDB: esperar pela migração/carregamento
+            // antes de ler as variáveis globais, para nada arrancar vazio.
+            try { if (window.SD_IDB) await window.SD_IDB.ready; } catch (e) {}
             const guardadoHorarioSheet = localStorage.getItem('storeDashHorarioSheetV213');
             if (guardadoHorarioSheet) {
                 try { globalHorarioSheet = JSON.parse(guardadoHorarioSheet); } catch(e) {}
@@ -13083,6 +13544,7 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             if (activeMobBtn) {
                 activeMobBtn.className = 'mob-nav-btn relative flex flex-col items-center justify-center py-1 text-szorange font-extrabold';
             }
+            if (tabId === 'carregar') atualizarMedidorArmazenamento();
             if (tabId === 'dashboard') atualizarDashboardInicial();
             if (tabId === 'briefing') renderizarBriefingSheet();
             if (tabId === 'horario') renderizarHorario();
