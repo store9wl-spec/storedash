@@ -16250,31 +16250,10 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
                 return alert('Não foram detetadas linhas válidas no texto colado.');
             }
 
-            // Manter todas as linhas existentes que não estejam duplicadas nas coladas (só substitui se colarem a tabela completa com > 30 linhas)
-            const rowsAntigas = Array.isArray(globalSalesforce.rows) ? globalSalesforce.rows : [];
-            let rowsFinal = [];
-            if (dadosNovosBrutos.length >= 30 && rowsAntigas.length > 0 && dadosNovosBrutos.length >= Math.floor(rowsAntigas.length * 0.7)) {
-                // Substituição completa da folha (ex: colou a folha inteira)
-                rowsFinal = dadosNovosBrutos.map(r => aplicarOverrideLinhaSalesforce(r, headers));
-            } else {
-                // Acrescentar / atualizar casos sem apagar os existentes
-                const mapaNovos = new Map();
-                dadosNovosBrutos.forEach(r => mapaNovos.set(getSfRowKey(r, headers), aplicarOverrideLinhaSalesforce(r, headers)));
-                const chavesAntigas = new Set();
-                rowsFinal = rowsAntigas.map(oldR => {
-                    const k = getSfRowKey(oldR, headers);
-                    chavesAntigas.add(k);
-                    return mapaNovos.has(k) ? mapaNovos.get(k) : oldR;
-                });
-                dadosNovosBrutos.forEach(r => {
-                    const k = getSfRowKey(r, headers);
-                    if (!chavesAntigas.has(k)) {
-                        rowsFinal.push(aplicarOverrideLinhaSalesforce(r, headers));
-                        globalSalesforceLocais.push(r);
-                    }
-                });
-                try { localStorage.setItem('storeDashSfLocaisV213', JSON.stringify(globalSalesforceLocais)); } catch (e) {}
-            }
+            // Colar substitui sempre a tabela Salesforce anterior (não acrescenta linhas antigas)
+            const rowsFinal = dadosNovosBrutos.map(r => aplicarOverrideLinhaSalesforce(r, headers));
+            globalSalesforceLocais = [];
+            try { localStorage.setItem('storeDashSfLocaisV213', JSON.stringify(globalSalesforceLocais)); } catch (e) {}
 
             const hhmm = new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
             globalSalesforce = {
@@ -16292,8 +16271,8 @@ function renderizarRoturasStock() { renderizarDsBtrRoturas(); }
             renderizarSalesforce();
             atualizarCampainha();
             atualizarDashboardInicial();
-            registarNotificacao(`Adicionou/atualizou ${dadosNovosBrutos.length} caso(s) no Salesforce (total: ${rowsFinal.length})`, 'salesforce');
-            mostrarToastKpi('socio', `${dadosNovosBrutos.length} caso(s) adicionado(s) • Total: ${rowsFinal.length}`, rowsFinal.length, 0);
+            registarNotificacao(`Substituiu Salesforce por ${rowsFinal.length} caso(s) colado(s)`, 'salesforce');
+            mostrarToastKpi('socio', `Salesforce substituído • Total: ${rowsFinal.length}`, rowsFinal.length, 0);
         }
 
         function handleFileSelectSalesforce(event) {
