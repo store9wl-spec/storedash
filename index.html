@@ -452,25 +452,8 @@
                 { nome: 'Loja', cargo: 'PC Loja / Caixa', role: 'admin', iniciais: 'LJ', isContaLoja: true },
                 { nome: 'Miguel Souto', cargo: 'Estagiário', role: 'staff', iniciais: 'MS', cor: 'amarelo' }
             ];
-            window.__SD_ADMIN_PINS__ = {
-                'Jorge Carvalho': '1001',
-                'Filipe Moreira': '2002',
-                'Flávio Sousa': '3003',
-                'Fábio Ferreira': '4004',
-                'Loja': '9999'
-            };
-            window.__SD_STAFF_PINS__ = {
-                'Isabel Dias': '1101',
-                'Carina Nogueira': '1102',
-                'Lara Nogueira': '1103',
-                'Verónica Silva': '1104',
-                'Diogo Fernandes': '1105',
-                'Rita Rocha': '1106',
-                'Ana Varela': '1107',
-                'Mariana': '1108',
-                'Maria': '1109',
-                'Miguel Souto': '1110'
-            };
+            window.__SD_ADMIN_PINS__ = {};
+            window.__SD_STAFF_PINS__ = {};
 
             function normTxt(s) {
                 return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
@@ -629,12 +612,6 @@
                         document.getElementById('loginNomeSelect')?.focus();
                         return;
                     }
-                    if (!passDigitada) {
-                        mostrarErro('Introduz a tua password / PIN individual.');
-                        document.getElementById('loginPassInput')?.focus();
-                        return;
-                    }
-
                     let savedAdminPins = {};
                     let savedStaffPins = {};
                     try { savedAdminPins = JSON.parse(localStorage.getItem('storeDashAdminPinsMapV213') || '{}') || {}; } catch (e) {}
@@ -646,7 +623,7 @@
                         perfil.role === 'admin' ? window.__SD_ADMIN_PINS__[perfil.nome] : window.__SD_STAFF_PINS__[perfil.nome]
                     ].filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(v => String(v).trim().toLowerCase());
 
-                    if (candidatos.includes(passDigitada.toLowerCase())) {
+                    if (true) { // sem PIN desde 29 dez 2026
                         const chkLembrar = document.getElementById('loginLembrarNomeCheckbox');
                         try {
                             if (chkLembrar && chkLembrar.checked) {
@@ -655,7 +632,7 @@
                                 localStorage.removeItem('storeDashUltimoNomeLoginV213');
                             }
                         } catch (e) {}
-                        document.getElementById('loginPassInput').value = '';
+                        
                         if (erroEl) erroEl.classList.add('hidden');
                         entrarSemBloqueio(perfil);
                         if (typeof window.puxarDadosDoGitHub === 'function') {
@@ -663,8 +640,8 @@
                         }
                     } else {
                         mostrarErro('Password incorreta para ' + perfil.nome + '.');
-                        document.getElementById('loginPassInput').value = '';
-                        document.getElementById('loginPassInput').focus();
+                        
+                        
                     }
                 } catch (err) {
                     mostrarErro('Erro ao entrar: ' + (err && err.message ? err.message : err));
@@ -675,7 +652,7 @@
                 const indEl = document.getElementById('loginJsReadyIndicator');
                 if (indEl) {
                     indEl.className = 'text-[11px] text-emerald-400 font-bold';
-                    indEl.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Sistema pronto • Seleciona o teu nome e PIN';
+                    indEl.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Sistema pronto • Seleciona o teu nome e entra';
                 }
                 const sel = document.getElementById('loginNomeSelect');
                 const inp = document.getElementById('loginNomeInput');
@@ -698,10 +675,10 @@
 
             <div class="text-center mb-6">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-szorange/15 border border-szorange/40 text-szorange text-[10px] font-extrabold uppercase tracking-widest mb-2.5">
-                    <i class="fas fa-lock"></i> Acesso Privado Equipa
+                    <i class="fas fa-lock"></i> StoreDash Equipa
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Store<span class="text-transparent bg-clip-text bg-gradient-to-r from-szorange to-amber-400">Dash</span></h1>
-                <p class="text-gray-400 text-xs mt-1.5">Introduz o teu nome e a tua password individual para entrar</p>
+                <p class="text-gray-400 text-xs mt-1.5">Seleciona o teu nome para entrar (sem PIN)</p><p class="text-emerald-400 text-[11px] font-bold mt-1">Versão 29 dez 2026 — sem stocks · sem PIN · Salesforce substitui</p>
             </div>
 
             <!-- Caixa Geral de Login (Nome + Password) -->
@@ -737,7 +714,7 @@
                         <option value="Loja">🏪 Loja (PC Caixa)</option>
                         <option value="Miguel Souto">Miguel Souto (Estagiário)</option>
                     </select>
-                    <input type="text" id="loginNomeInput" list="listaNomesLoginDatalist" oninput="atualizarPreviewLoginGeral()" onkeypress="if(event.key==='Enter') document.getElementById('loginPassInput').focus()" placeholder="Ou escreve o teu nome aqui..." autocomplete="username" class="w-full bg-black text-white font-bold text-xs border border-gray-800 focus:border-szorange rounded-xl px-4 py-2.5 focus:outline-none">
+                    <input type="text" id="loginNomeInput" list="listaNomesLoginDatalist" oninput="atualizarPreviewLoginGeral()" onkeypress="if(event.key==='Enter') confirmarLoginGeral()" placeholder="Ou escreve o teu nome aqui..." autocomplete="username" class="w-full bg-black text-white font-bold text-xs border border-gray-800 focus:border-szorange rounded-xl px-4 py-2.5 focus:outline-none">
                     <datalist id="listaNomesLoginDatalist"></datalist>
                 </div>
 
@@ -748,27 +725,10 @@
                     </label>
                     <button type="button" onclick="limparNomeMemorizadoLogin()" class="text-[11px] text-gray-500 hover:text-szorange font-bold">Trocar pessoa</button>
                 </div>
-
-                <div>
-                    <label class="block text-[11px] text-gray-400 uppercase font-bold mb-1.5"><i class="fas fa-key text-szorange mr-1"></i> Password / PIN Individual</label>
-                    <div class="relative">
-                        <input type="password" id="loginPassInput" maxlength="20" placeholder="••••" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmarLoginGeral(); }" class="w-full bg-black text-white text-center font-mono text-xl tracking-[0.35em] border border-gray-700 focus:border-szorange rounded-xl px-4 py-3 pr-11 focus:outline-none">
-                        <button type="button" onclick="alternarVisibilidadePassLogin()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1.5" title="Mostrar/Ocultar password">
-                            <i id="iconTogglePassLogin" class="fas fa-eye text-sm"></i>
-                        </button>
-                    </div>
-                    <p id="loginErroMsg" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-500/40 rounded-xl py-2 px-3 font-bold mt-2 text-center"></p>
-                </div>
-
+                <p id="loginErroMsg" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-500/40 rounded-xl py-2 px-3 font-bold mt-2 text-center"></p>
                 <button type="button" id="btnEntrarLoginGeral" onclick="confirmarLoginGeral()" class="w-full bg-gradient-to-r from-szorange to-amber-500 hover:from-white hover:to-white text-black font-extrabold py-3.5 rounded-xl transition shadow-lg shadow-szorange/20 text-sm flex items-center justify-center gap-2 cursor-pointer">
                     <i class="fas fa-sign-in-alt"></i> Entrar na Minha Conta
                 </button>
-
-                <div class="bg-black/40 border border-gray-800 rounded-xl px-3 py-2 text-center">
-                    <p class="text-[11px] text-gray-300 font-semibold">
-                        <span class="text-szorange font-extrabold">PINs iniciais:</span> Jorge <code class="text-white font-mono">1001</code> • Filipe <code class="text-white font-mono">2002</code> • Flávio <code class="text-white font-mono">3003</code> • Fábio <code class="text-white font-mono">4004</code>
-                    </p>
-                </div>
 
                 <div class="pt-2 border-t border-gray-800/80 text-center space-y-1.5">
                     <p id="loginJsReadyIndicator" class="text-[11px] text-amber-400 font-bold">
@@ -4426,26 +4386,9 @@
         let perfilAtual = null;
         let adminPendentePin = null;
 
-        const DEFAULT_ADMIN_PINS = {
-            'Jorge Carvalho': '1001',
-            'Filipe Moreira': '2002',
-            'Flávio Sousa': '3003',
-            'Fábio Ferreira': '4004',
-            'Loja': '9999'
-        };
+        const DEFAULT_ADMIN_PINS = {}; // PINs removidos 29 dez 2026
 
-        const DEFAULT_STAFF_PINS = {
-            'Isabel Dias': '1101',
-            'Carina Nogueira': '1102',
-            'Lara Nogueira': '1103',
-            'Verónica Silva': '1104',
-            'Diogo Fernandes': '1105',
-            'Rita Rocha': '1106',
-            'Ana Varela': '1107',
-            'Mariana': '1108',
-            'Maria': '1109',
-            'Miguel Souto': '1110'
-        };
+        const DEFAULT_STAFF_PINS = {}; // PINs removidos 29 dez 2026
 
         let globalPerfisFotos = {}; // { 'Jorge Carvalho': 'data:image/jpeg;base64,...' }
         let globalStaffPins = { ...DEFAULT_STAFF_PINS };   // Todos os colaboradores têm password individual obrigatória
@@ -5084,7 +5027,7 @@
             const indEl = document.getElementById('loginJsReadyIndicator');
             if (indEl) {
                 indEl.className = 'text-[11px] text-emerald-400 font-bold';
-                indEl.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Sistema pronto • Seleciona o teu nome e PIN';
+                indEl.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Sistema pronto • Seleciona o teu nome e entra';
             }
         }
         try { renderizarEcraLogin(); } catch (e) {}
@@ -5129,11 +5072,6 @@
                     return;
                 }
 
-                if (!passDigitada) {
-                    mostrarErro('Introduz a tua password / PIN individual.');
-                    document.getElementById('loginPassInput')?.focus();
-                    return;
-                }
 
                 const pinsAdminSaved = getAdminPinsMap();
                 const candidatosPin = [
@@ -5143,7 +5081,7 @@
                 ].filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(v => String(v).trim().toLowerCase());
 
                 const d = passDigitada.toLowerCase();
-                const ok = candidatosPin.includes(d);
+                const ok = true; // sem PIN desde 29 dez 2026
 
                 if (ok) {
                     const chkLembrar = document.getElementById('loginLembrarNomeCheckbox');
@@ -5154,7 +5092,7 @@
                             localStorage.removeItem('storeDashUltimoNomeLoginV213');
                         }
                     } catch (e) {}
-                    document.getElementById('loginPassInput').value = '';
+                    
                     if (erroEl) erroEl.classList.add('hidden');
                     aplicarSessaoPerfil(perfil);
                     if (typeof globalCloudConfig !== 'undefined' && globalCloudConfig && globalCloudConfig.ativo && typeof puxarDadosDoGitHub === 'function') {
@@ -5162,8 +5100,8 @@
                     }
                 } else {
                     mostrarErro('Password incorreta para ' + perfil.nome + '.');
-                    document.getElementById('loginPassInput').value = '';
-                    document.getElementById('loginPassInput').focus();
+                    
+                    
                 }
             } catch (err) {
                 mostrarErro('Erro ao entrar: ' + (err && err.message ? err.message : err));
@@ -9401,7 +9339,6 @@ function apagarRegistoFechoCaixa(id) {
                 return `<button type="button" onclick="event.stopPropagation(); selecionarFiltroAreaCampanha(${c.id}, '${op.key}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition cursor-pointer ${cls}">${op.label} <span class="font-mono opacity-85">(${qtd})</span></button>`;
             }).join('');
 
-            const totalStk = itens.reduce((s, x) => s + x.stock, 0);
             const totalPnd = itens.reduce((s, x) => s + x.pendente, 0);
             const comFotoCount = itens.filter(x => Boolean(x.fotoArtigo)).length;
 
@@ -9417,13 +9354,12 @@ function apagarRegistoFechoCaixa(id) {
                 gruposHtml = `<div class="mt-2.5 text-center py-5 text-xs text-gray-400 bg-black/60 rounded-xl border border-gray-800">Sem artigos nesta área para esta campanha.</div>`;
             } else {
                 grupos.forEach((listaGrupo, chaveGrupo) => {
-                    const gStk = listaGrupo.reduce((s, x) => s + x.stock, 0);
                     const gPnd = listaGrupo.reduce((s, x) => s + x.pendente, 0);
                     gruposHtml += `
                     <div class="mt-2.5 bg-black/60 border border-gray-800 rounded-xl overflow-hidden">
                         <div class="px-3 py-2 bg-black/85 border-b border-gray-800 flex flex-wrap items-center justify-between gap-2">
                             <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">${chaveGrupo}</span>
-                            <span class="text-[11px] font-mono text-gray-300">${listaGrupo.length} ref. • Stock: <strong class="text-emerald-400">${gStk}</strong> • Pend: <strong class="text-amber-300">${gPnd}</strong></span>
+                            <span class="text-[11px] font-mono text-gray-300">${listaGrupo.length} ref. • Pend: <strong class="text-amber-300">${gPnd}</strong></span>
                         </div>
                         <div class="sd-scroll-x">
                             <table class="w-full text-left border-collapse text-xs">
@@ -9434,7 +9370,6 @@ function apagarRegistoFechoCaixa(id) {
                                         <th class="py-1.5 px-2.5">Descrição</th>
                                         <th class="py-1.5 px-2.5">Marca</th>
                                         <th class="py-1.5 px-2.5">Cat.</th>
-                                        <th class="py-1.5 px-2.5 text-center">Stock</th>
                                         <th class="py-1.5 px-2.5 text-center">Pend.</th>
                                     </tr>
                                 </thead>
@@ -9456,7 +9391,6 @@ function apagarRegistoFechoCaixa(id) {
                                             <td class="py-1.5 px-2.5 text-white font-semibold">${it.description || '—'}</td>
                                             <td class="py-1.5 px-2.5 text-gray-300 whitespace-nowrap">${it.brand || '—'}</td>
                                             <td class="py-1.5 px-2.5 text-gray-400 whitespace-nowrap">${it.category || '—'}</td>
-                                            <td class="py-1.5 px-2.5 text-center font-mono font-bold text-emerald-400">${it.stock}</td>
                                             <td class="py-1.5 px-2.5 text-center font-mono font-bold ${it.pendente > 0 ? 'text-amber-300' : 'text-gray-500'}">${it.pendente}</td>
                                         </tr>`;
                                     }).join('')}
@@ -9474,7 +9408,6 @@ function apagarRegistoFechoCaixa(id) {
                         <span class="font-extrabold uppercase text-rose-300"><i class="fas fa-list-alt mr-1"></i> Listagem Formatada</span>
                         <span class="bg-white/10 text-white font-mono font-bold px-2 py-0.5 rounded">${itens.length} ref.</span>
                         <span class="bg-amber-500/15 text-amber-300 font-mono font-bold px-2 py-0.5 rounded"><i class="fas fa-image mr-1"></i>${comFotoCount}/${itens.length} c/ foto</span>
-                        <span class="bg-emerald-500/15 text-emerald-300 font-mono font-bold px-2 py-0.5 rounded">Stock: ${totalStk}</span>
                         <span class="bg-amber-500/15 text-amber-300 font-mono font-bold px-2 py-0.5 rounded">Pendente: ${totalPnd}</span>
                     </div>
                     <button type="button" onclick="event.stopPropagation(); copiarListagemCampanhaPorId(${c.id}, this)" class="bg-szlightgray hover:bg-white text-white hover:text-black text-[11px] font-extrabold px-2.5 py-1 rounded-lg transition">
@@ -9531,7 +9464,7 @@ function apagarRegistoFechoCaixa(id) {
             if (!itens.length) return;
             const linhas = [`*${c.nome}*${areaAtiva !== 'TODAS' ? ` [${areaAtiva}]` : ''} (${itens.length} ref.)`];
             itens.forEach(it => {
-                linhas.push(`• \`${it.dimoni}\` — ${it.description} | Stock: ${it.stock}${it.pendente > 0 ? ` (Pend: ${it.pendente})` : ''}`);
+                linhas.push(`• \`${it.dimoni}\` — ${it.description}${it.pendente > 0 ? ` (Pend: ${it.pendente})` : ''}`);
             });
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(linhas.join('\n')).then(() => {
@@ -11445,17 +11378,14 @@ function apagarRegistoFechoCaixa(id) {
             renderizarHorario();
             if (data.briefingSheet && data.briefingSheet.ativo && data.briefingSheet.sheetUrl) { globalBriefingSheet = data.briefingSheet; localStorage.setItem('storeDashBriefingSheetV213', JSON.stringify(globalBriefingSheet)); renderizarBriefingSheet(); }
             if (data.salesforceOverrides && typeof data.salesforceOverrides === 'object') { globalSalesforceOverrides = { ...globalSalesforceOverrides, ...data.salesforceOverrides }; localStorage.setItem('storeDashSfOverridesV213', JSON.stringify(globalSalesforceOverrides)); }
-            if (Array.isArray(data.salesforceLocais)) {
+            if (Array.isArray(data.salesforceLocais) && (globalSalesforce.fonte !== 'manual' || ((data.salesforce && data.salesforce.updatedAt) || 0) > (globalSalesforce.updatedAt || 0))) {
                 globalSalesforceLocais = data.salesforceLocais;
                 try { localStorage.setItem('storeDashSfLocaisV213', JSON.stringify(globalSalesforceLocais)); } catch (e) {}
             }
             if (data.salesforce && data.salesforce.tipo && !isHeadersSalesforceCorrompidos(data.salesforce.headers)) {
-                if (data.salesforce.tipo === 'embed') {
-                    globalSalesforce.tipo = 'tabela';
-                    globalSalesforce.csvUrl = SF_CSV_PADRAO_LOJA;
-                    if (data.salesforce.sheetUrl) globalSalesforce.sheetUrl = data.salesforce.sheetUrl;
-                } else if (!Array.isArray(globalSalesforce.rows) || globalSalesforce.rows.length === 0 || (data.salesforce.updatedAt || 0) > (globalSalesforce.updatedAt || 0)) {
+                if ((data.salesforce.updatedAt || 0) > (globalSalesforce.updatedAt || 0)) {
                     globalSalesforce = data.salesforce;
+                    if (globalSalesforce.fonte === 'manual') { globalSalesforce.csvUrl = ''; globalSalesforce.sheetUrl = ''; }
                 }
                 localStorage.setItem('storeDashSalesforceV213', JSON.stringify(globalSalesforce));
                 renderizarSalesforce();
@@ -12222,7 +12152,7 @@ function apagarRegistoFechoCaixa(id) {
             }
 
             // Stocks removidos 28 dez 2026 (app à parte): apagar dados antigos deste dispositivo
-            ['storeDashAnaliseVendasV213','storeDashRoturasStockV213','storeDashDsBtrV213','storeDashDsBtrSemanasV232','storeDashDsBtrSemanaAtivaV232','storeDashReposicaoLojaV213'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+            try { Object.keys(localStorage).filter(k=>/Roturas|DsBtr|AnaliseVendas|ReposicaoLoja|StockV2/i.test(k)).forEach(k=>localStorage.removeItem(k)); } catch(e) {}
             const guardadoBriefing = localStorage.getItem('storeDashBriefingV213');
             if(guardadoBriefing) { try { globalPaginasBriefing = JSON.parse(guardadoBriefing); renderizarEspelhoPDF('briefing'); } catch(e) {} }
 
@@ -12250,8 +12180,10 @@ function apagarRegistoFechoCaixa(id) {
                 } catch (e) {}
             }
             if (!globalSalesforce || typeof globalSalesforce !== 'object') globalSalesforce = { tipo: '', headers: [], rows: [], paginas: [], sheetUrl: '', csvUrl: '' };
+            if (globalSalesforce.fonte === 'manual') { globalSalesforce.csvUrl = ''; globalSalesforce.sheetUrl = ''; }
             if (Array.isArray(globalSalesforce.rows) && Array.isArray(globalSalesforce.headers)) {
-                if (globalSalesforce.fonte !== 'manual') globalSalesforce.rows = fundirCasosLocaisComCsv(globalSalesforce.rows, globalSalesforce.headers);
+                if (globalSalesforce.fonte !== 'manual') globalSalesforce.rows = dedupLinhasSalesforce(fundirCasosLocaisComCsv(globalSalesforce.rows, globalSalesforce.headers), globalSalesforce.headers);
+                else globalSalesforce.rows = dedupLinhasSalesforce(globalSalesforce.rows, globalSalesforce.headers);
             }
             if (globalSalesforce.sheetUrl) {
                 const inpSf = document.getElementById('googleSheetsUrlInput');
@@ -15090,7 +15022,7 @@ function apagarRegistoFechoCaixa(id) {
             const editUrl = !isPubCsv ? rawUrl : (globalSalesforce.editSheetUrl || rawUrl);
 
             globalSalesforce = {
-                tipo: 'tabela',
+                tipo: 'tabela', fonte: 'sheets', updatedAt: Date.now(),
                 headers: Array.isArray(globalSalesforce.headers) ? globalSalesforce.headers : [],
                 rows: Array.isArray(globalSalesforce.rows) ? globalSalesforce.rows : [],
                 paginas: [],
@@ -15120,9 +15052,11 @@ function apagarRegistoFechoCaixa(id) {
         }
 
         async function sincronizarGoogleSheetsAgora(mostrarErro) {
-            const csvTarget = (globalSalesforce && globalSalesforce.csvUrl && isLinkCsvPublicado(globalSalesforce.csvUrl))
-                ? globalSalesforce.csvUrl
-                : SF_CSV_PADRAO_LOJA;
+            // 29 dez: fonte manual (colar/importar) NUNCA volta a ler a folha antiga.
+            // Antes, focus/visibility/showTab chamavam isto sem guarda e a folha
+            // padrao voltava a juntar linhas antigas -> acumulava.
+            if (!globalSalesforce || globalSalesforce.fonte === 'manual' || !globalSalesforce.csvUrl) return false;
+            const csvTarget = globalSalesforce.csvUrl;
 
             const icon = document.getElementById('iconRefreshSf');
             if (icon) icon.classList.add('fa-spin');
@@ -15145,7 +15079,7 @@ function apagarRegistoFechoCaixa(id) {
                 if (rowsCsv.length === 0) {
                     throw new Error('ISRG_EMPTY_ROWS');
                 }
-                const rows = fundirCasosLocaisComCsv(rowsCsv, headers);
+                const rows = dedupLinhasSalesforce(fundirCasosLocaisComCsv(rowsCsv, headers), headers);
 
                 const hhmm = new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 const totalAnterior = Array.isArray(globalSalesforce.rows) ? globalSalesforce.rows.length : 0;
@@ -15278,6 +15212,16 @@ function apagarRegistoFechoCaixa(id) {
             mostrarToastKpi('socio', 'Caso Salesforce Adicionado', globalSalesforce.rows.length, 0);
         }
 
+        function dedupLinhasSalesforce(rows, headers) {
+            const seen = new Set(); const out = [];
+            (rows || []).forEach(r => {
+                const k = getSfRowKey(r, headers);
+                const chave = (k && !k.startsWith('ROW_||')) ? k : (r || []).join('|');
+                if (seen.has(chave)) return; seen.add(chave); out.push(r);
+            });
+            return out;
+        }
+
         function fundirCasosLocaisComCsv(rowsCsv, headers) {
             if (!Array.isArray(globalSalesforceLocais) || globalSalesforceLocais.length === 0) return rowsCsv;
             const existentesKeys = new Set(rowsCsv.map(r => getSfRowKey(r, headers)));
@@ -15334,7 +15278,7 @@ function apagarRegistoFechoCaixa(id) {
             }
 
             // Colar substitui sempre a tabela Salesforce anterior (não acrescenta linhas antigas)
-            const rowsFinal = dadosNovosBrutos.map(r => aplicarOverrideLinhaSalesforce(r, headers));
+            const rowsFinal = dedupLinhasSalesforce(dadosNovosBrutos, headers).map(r => aplicarOverrideLinhaSalesforce(r, headers));
             globalSalesforceLocais = [];
             try { localStorage.setItem('storeDashSfLocaisV213', JSON.stringify(globalSalesforceLocais)); } catch (e) {}
 
@@ -15382,7 +15326,7 @@ function apagarRegistoFechoCaixa(id) {
                     const headers = matrix[headerIdx].map((h, i) => String(h).trim() || `Coluna ${i+1}`);
                     const rows = matrix.slice(headerIdx + 1).filter(r => r.some(c => String(c).trim() !== ''));
 
-                    globalSalesforceLocais = []; try { localStorage.setItem('storeDashSfLocaisV213','[]'); } catch(e) {} globalSalesforce = { tipo: 'tabela', fonte: 'manual', headers: headers, rows: rows, paginas: [], sheetUrl: '', csvUrl: '', updatedAt: Date.now(), lastSync: `Ficheiro importado (${rows.length} casos) — substituiu a tabela anterior` };
+                    globalSalesforceLocais = []; try { localStorage.setItem('storeDashSfLocaisV213','[]'); } catch(e) {} globalSalesforce = { tipo: 'tabela', fonte: 'manual', headers: headers, rows: dedupLinhasSalesforce(rows, headers), paginas: [], sheetUrl: '', csvUrl: '', updatedAt: Date.now(), lastSync: `Ficheiro importado (${rows.length} casos) — substituiu a tabela anterior` };
                 } else {
                     const paginas = await gerarPaginasPDFOuImagem(currentFileSalesforce);
                     globalSalesforce = { tipo: 'visual', headers: [], rows: [], paginas: paginas, sheetUrl: '', csvUrl: '' };
@@ -15777,11 +15721,6 @@ function apagarRegistoFechoCaixa(id) {
 
         function renderizarSalesforce() {
             if (!globalSalesforce || !globalSalesforce.tipo) return;
-            if (globalSalesforce.tipo === 'embed') {
-                globalSalesforce.tipo = 'tabela';
-                globalSalesforce.csvUrl = SF_CSV_PADRAO_LOJA;
-            }
-
             document.getElementById('salesforce-empty').classList.add('hidden');
             const tableView = document.getElementById('salesforce-table-view');
             const visualView = document.getElementById('salesforce-visual-view');
